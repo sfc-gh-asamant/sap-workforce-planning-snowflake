@@ -11,14 +11,19 @@ function requireEnv(name: string): string {
   return v;
 }
 
-function getConfig(): snowflake.ConnectionOptions {
-  const tokenPath = "/snowflake/session/token";
-  let spcsToken: string | null = null;
+const SPCS_TOKEN_PATH = "/snowflake/session/token";
+
+// Inside Snowpark Container Services, Snowflake mounts a short-lived OAuth token here.
+function readSpcsToken(): string | null {
   try {
-    if (fs.existsSync(tokenPath)) {
-      spcsToken = fs.readFileSync(tokenPath, "utf8");
-    }
-  } catch {}
+    return fs.existsSync(SPCS_TOKEN_PATH) ? fs.readFileSync(SPCS_TOKEN_PATH, "utf8").trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function getConfig(): snowflake.ConnectionOptions {
+  const spcsToken = readSpcsToken();
 
   const base = {
     account: requireEnv("SNOWFLAKE_ACCOUNT"),
@@ -83,8 +88,9 @@ export async function cortexAnalyst(question: string): Promise<{
   error?: string;
 }> {
   try {
+    const spcsToken = readSpcsToken();
     const pat = process.env.SNOWFLAKE_PAT;
-    if (!pat) {
+    if (!spcsToken && !pat) {
       return { error: "SNOWFLAKE_PAT not configured" };
     }
 
@@ -106,9 +112,9 @@ export async function cortexAnalyst(question: string): Promise<{
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${pat}`,
+        "Authorization": `Bearer ${spcsToken ?? pat}`,
         "Content-Type": "application/json",
-        "X-Snowflake-Authorization-Token-Type": "PROGRAMMATIC_ACCESS_TOKEN",
+        "X-Snowflake-Authorization-Token-Type": spcsToken ? "OAUTH" : "PROGRAMMATIC_ACCESS_TOKEN",
       },
       body: JSON.stringify(body),
     });

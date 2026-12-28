@@ -17,7 +17,7 @@ from common import ROOT, COMPANY, DATABASE, SCHEMA, connect
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--parquet", action="store_true", help="write data/*.parquet instead of loading Snowflake")
-ARGS = parser.parse_args()
+ARGS, _ = parser.parse_known_args()  # tolerate notebook/kernel argv
 
 random.seed(42)
 np.random.seed(42)

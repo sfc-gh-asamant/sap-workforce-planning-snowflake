@@ -16,13 +16,18 @@ SAP-style tables (21)  ──►  Semantic view  ──►  Cortex Agent (Snowfl
 
 | Path | What |
 |---|---|
-| `setup.sh` | One-shot setup: infra → data → semantic view → agent → verify |
+| `setup.sh` | One-shot local setup: infra → data → semantic view → agent → verify |
+| `setup.ipynb` | Same pipeline as a notebook, run inside a **Snowflake Workspace** (plus tests + app deploy) |
 | `scripts/01_create_infra.py` | Warehouse, database, schema |
 | `scripts/02_generate_data.py` | Deterministic synthetic data generator (21 tables, ~1.6M rows, ~10s) |
 | `scripts/02b_load_prebuilt.py` | Alternative: load the parquet snapshot from `data/` |
 | `scripts/03_deploy_semantic_view.py` | Creates the semantic view from `semantic_model/workforce_planning.yaml` |
 | `scripts/04_create_agent.py` | Creates the Cortex Agent (Analyst + chart tools) |
 | `scripts/05_verify.py` | Row counts + object checks |
+| `scripts/06_test_agent.py` | Functional tests: Cortex Analyst answers key questions; agent answers a scenario |
+| `scripts/07_deploy_app.py` | Creates image repo, compute pool, and SPCS service; prints the app URL |
+| `scripts/upload_to_workspace.py` | Creates a private Workspace and uploads this repo into it |
+| `app/build_and_push.sh` | Builds the app image (linux/amd64) and pushes it to the Snowflake image repo |
 | `scripts/teardown.py` | Drops the database and warehouse (asks to confirm) |
 | `semantic_model/` | Semantic model YAML template (21 tables, 12 relationships, 10 verified queries) |
 | `app/` | Next.js 15 + Tailwind + Recharts app: NL chat via Cortex Analyst, KPI dashboard |
@@ -73,7 +78,40 @@ bash setup.sh --prebuilt
 The generator is seeded, so both paths produce the same data. To rebuild the snapshot yourself,
 run `python3 scripts/02_generate_data.py --parquet`.
 
-## Run the app
+## Run it all inside Snowflake (Workspace + SPCS)
+
+Everything except the one-time image build runs in a Snowflake Workspace:
+
+```bash
+cp config.env.example config.env          # set names; SNOWFLAKE_CONNECTION_NAME is only used for upload/push
+python3 scripts/upload_to_workspace.py    # creates USER$.PUBLIC.SAP_WORKFORCE_PLANNING and uploads the repo
+bash app/build_and_push.sh                # one time, needs Docker + Snowflake CLI (`snow`)
+```
+
+Then in Snowsight go to **Projects → Workspaces → SAP_WORKFORCE_PLANNING**, open `setup.ipynb`,
+connect to a notebook service, and choose **Run all**. The notebook builds the data, semantic
+view and agent, runs the verification and functional tests, then deploys the app to Snowpark
+Container Services and prints its URL. Users sign in with their Snowflake account; inside SPCS
+the app uses the service's OAuth token, so no PAT is needed.
+
+You can also run it headlessly, e.g. from a task or CI:
+
+```sql
+EXECUTE CODE BUNDLE FROM 'snow://workspace/USER$.PUBLIC.SAP_WORKFORCE_PLANNING/versions/live'
+  ENTRYPOINT = 'setup.ipynb'
+  WITH SPECIFICATION $$
+bundle:
+  type: custom
+  compute_type: compute_pool
+  language: python
+  compute_options:
+    compute_pool: SYSTEM_COMPUTE_POOL_CPU
+    query_warehouse: COMPUTE_WH
+    runtime_version: 'V2.9-CPU-PY3.12'
+$$;
+```
+
+## Run the app locally
 
 ```bash
 cd app

@@ -40,9 +40,30 @@ COMPANY = os.getenv("WP_COMPANY_NAME", "Acme MedTech")
 SEMANTIC_VIEW = "WORKFORCE_PLANNING_SV"
 AGENT = "WORKFORCE_PLANNING_AGENT"
 
+# SPCS app
+IMAGE_REPO = "APP_IMAGES"
+IMAGE_NAME = "workforce-planning-app"
+IMAGE_TAG = os.getenv("WP_IMAGE_TAG", "latest")
+COMPUTE_POOL = _ident("WP_COMPUTE_POOL", "WORKFORCE_PLANNING_POOL")
+SERVICE = "WORKFORCE_PLANNING_APP"
+
+
+def _active_session():
+    """The Snowpark session when running inside a Snowflake Workspace/Notebook, else None."""
+    try:
+        from snowflake.snowpark.context import get_active_session
+        return get_active_session()
+    except Exception:  # noqa: BLE001 - not in Snowflake, or snowpark not installed
+        return None
+
 
 def connect(use_context=True):
-    conn = snowflake.connector.connect(connection_name=CONN_NAME)
+    session = _active_session()
+    if session is not None:
+        conn = session.connection
+        conn.close = lambda: None  # never close the workspace's own session
+    else:
+        conn = snowflake.connector.connect(connection_name=CONN_NAME)
     cur = conn.cursor()
     cur.execute(f"USE ROLE {ROLE}")
     if use_context:
@@ -66,6 +87,21 @@ def load_frames(conn, tables):
                                       quote_identifiers=False, use_logical_type=True)
         print(f"   OK  {name:25s} {nrows:>10,} rows")
     cur.close()
+
+
+def rest_post(conn, path, body, stream=False):
+    """POST to a Snowflake REST API (e.g. /api/v2/cortex/analyst/message) with the session token."""
+    import requests
+
+    # underscores in account names break TLS hostname checks; Snowflake accepts hyphens
+    host = conn.host.replace("_", "-").lower()
+    return requests.post(
+        f"https://{host}{path}",
+        json=body,
+        headers={"Authorization": f'Snowflake Token="{conn.rest.token}"',
+                 "Content-Type": "application/json", "Accept": "application/json"},
+        stream=stream, timeout=180,
+    )
 
 
 def render(text):
