@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acme Workforce Planning - Synthetic Data Documentation</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181b23;
+    --card: #1e2130;
+    --border: #2a2d3e;
+    --text: #e2e4ea;
+    --muted: #8b8fa3;
+    --accent: #4f8ff7;
+    --accent2: #7c5cfc;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --cyan: #22d3ee;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 0;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1d2e 0%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 0 40px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .header .subtitle {
+    color: var(--muted);
+    font-size: 1.1rem;
+    font-weight: 400;
+  }
+  .header .badge {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 6px 16px;
+    background: rgba(79,143,247,0.12);
+    border: 1px solid rgba(79,143,247,0.25);
+    border-radius: 20px;
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  section { margin-bottom: 48px; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .kpi-card .value {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .kpi-card .label {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  thead {
+    background: var(--card);
+  }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: rgba(79,143,247,0.04); }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.85rem; }
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .tag-blue { background: rgba(79,143,247,0.15); color: var(--accent); }
+  .tag-green { background: rgba(52,211,153,0.15); color: var(--green); }
+  .tag-amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .tag-red { background: rgba(248,113,113,0.15); color: var(--red); }
+  .tag-purple { background: rgba(124,92,252,0.15); color: var(--accent2); }
+
+  /* Bar charts (CSS only) */
+  .bar-row { display: flex; align-items: center; margin-bottom: 8px; gap: 12px; }
+  .bar-label { width: 140px; font-size: 0.85rem; color: var(--muted); text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; background: var(--surface); border-radius: 6px; height: 24px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 0.75rem; font-weight: 600; color: white; min-width: 40px; }
+  .bar-value { width: 80px; font-size: 0.85rem; text-align: right; flex-shrink: 0; color: var(--text); }
+
+  /* Cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .info-card h4 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .info-card ul { list-style: none; }
+  .info-card li {
+    padding: 4px 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .info-card li span:last-child { color: var(--text); font-weight: 500; }
+
+  /* ER diagram */
+  .er-diagram {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    overflow-x: auto;
+  }
+  .er-diagram svg { width: 100%; max-width: 1100px; margin: 0 auto; display: block; }
+
+  /* Callout */
+  .callout {
+    background: rgba(79,143,247,0.08);
+    border: 1px solid rgba(79,143,247,0.2);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 0.9rem;
+  }
+  .callout strong { color: var(--accent); }
+
+  /* Realism section */
+  .realism-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .realism-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .realism-card h5 { font-size: 0.95rem; margin-bottom: 8px; }
+  .realism-card p { font-size: 0.85rem; color: var(--muted); }
+
+  .footer {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 48px;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(15,17,23,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+  }
+  .nav a {
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .nav a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Acme MedTech Workforce Planning</h1>
+  <div class="subtitle">Synthetic SAP Data &mdash; Full Documentation</div>
+  <div class="badge">WORKFORCE_PLANNING_SV.SAP_RAW &bull; 18 Tables &bull; 1.5M+ Rows</div>
+</div>
+
+<nav class="nav">
+  <a href="#overview">Overview</a>
+  <a href="#kpis">Key Metrics</a>
+  <a href="#tables">Table Catalog</a>
+  <a href="#relationships">Relationships</a>
+  <a href="#org">Org Structure</a>
+  <a href="#comp">Compensation</a>
+  <a href="#events">Workforce Events</a>
+  <a href="#recruiting">Recruiting</a>
+  <a href="#skills">Skills &amp; Training</a>
+  <a href="#attrition">Attrition Risk</a>
+  <a href="#realism">Realism Features</a>
+  <a href="#iceberg">Iceberg Conversion</a>
+</nav>
+
+<div class="container">
+
+<!-- ─── OVERVIEW ─────────────────────────────────────────── -->
+<section id="overview">
+  <h2 class="section-title"><span class="dot"></span>Project Overview</h2>
+  <div class="callout">
+    <strong>What is this?</strong> A fully synthetic SAP workforce planning database modeled after
+    Acme MedTech's organizational structure. All data is fabricated &mdash; no real employee
+    data exists in this dataset. Designed for demos, analytics, ML model training, and Cortex Analyst integration.
+  </div>
+  <div class="cards-grid">
+    <div class="info-card">
+      <h4>Scope</h4>
+      <ul>
+        <li><span>Company</span> <span>Acme MedTech (synthetic)</span></li>
+        <li><span>Database</span> <span class="mono">WORKFORCE_PLANNING_SV</span></li>
+        <li><span>Schema</span> <span class="mono">SAP_RAW</span></li>
+        <li><span>Table Format</span> <span>Standard (Iceberg-ready)</span></li>
+        <li><span>Geography</span> <span>United States (15 locations)</span></li>
+        <li><span>Time Range</span> <span>2005 &ndash; March 2026</span></li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h4>SAP Modules Represented</h4>
+      <ul>
+        <li><span>SuccessFactors</span> <span>Core HR, Recruiting</span></li>
+        <li><span>HCM (PA Infotypes)</span> <span>PA0000-PA0041</span></li>
+        <li><span>Org Management</span> <span>HRP1000, HRP1001</span></li>
+        <li><span>BW/BPC</span> <span>Headcount &amp; Cost Plans</span></li>
+        <li><span>Learning</span> <span>Qualifications, Training</span></li>
+        <li><span>Analytics</span> <span>Attrition Risk ML</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ─── KPIs ─────────────────────────────────────────────── -->
+<section id="kpis">
+  <h2 class="section-title"><span class="dot"></span>Key Metrics at a Glance</h2>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="value">62,000</div>
+      <div class="label">Total Employees (All Time)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">24,226</div>
+      <div class="label">Currently Active</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">189,728</div>
+      <div class="label">Action Events</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">18</div>
+      <div class="label">Tables</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">1.5M+</div>
+      <div class="label">Total Rows</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">8</div>
+      <div class="label">Business Divisions</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">15</div>
+      <div class="label">US Locations</div>
+    </div>
+    <div class="kpi-card">
+      <div class="value">12</div>
+      <div class="label">Job Families</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TABLE CATALOG ────────────────────────────────────── -->
+<section id="tables">
+  <h2 class="section-title"><span class="dot"></span>Table Catalog</h2>
+  <p style="color:var(--muted);margin-bottom:20px;">All tables use SAP-native naming conventions. Primary key is <span class="mono">PERNR</span> (Personnel Number, 8-digit string) for employee tables.</p>
+
+  <h3 style="margin:24px 0 12px;font-size:1.1rem;">Core HR (PA Infotypes)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>SAP Infotype</th><th>Description</th><th>Rows</th><th>Key Columns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">PA0000</td><td>Actions</td><td>All workforce events: hires, terminations, transfers, promotions, pay changes</td><td>189,728</td><td>PERNR, MASSN (action type), BEGDA, ACTION_TEXT</td></tr>
+        <tr><td class="mono">PA0001</td><td>Org Assignment</td><td>Company code, location, division, org unit, position, job code, cost center</td><td>62,000</td><td>PERNR, WERKS (location), BTRTL (division), ORGEH, PLANS, STELL</td></tr>
+        <tr><td class="mono">PA0002</td><td>Personal Data</td><td>Name, date of birth, gender, nationality</td><td>62,000</td><td>PERNR, VORNA (first), NACHN (last), GESCH (gender), GBDAT (DOB)</td></tr>
+        <tr><td class="mono">PA0006</td><td>Addresses</td><td>Street address, city, state, zip for all employees</td><td>62,000</td><td>PERNR, STRAS, ORT01 (city), REGIO (state), PSTLZ (zip)</td></tr>
+        <tr><td class="mono">PA0008</td><td>Basic Pay</td><td>Salary, pay scale area, comp level, job family group</td><td>62,000</td><td>PERNR, ANSAL (salary), TRFGB (level L1-L9), TRFAR (pay area)</td></tr>
+        <tr><td class="mono">PA0014</td><td>Recurring Payments</td><td>Bonus targets, car allowances, and other recurring compensation elements</td><td>55,879</td><td>PERNR, LGART (wage type), BETRG (amount), DESCRIPTION</td></tr>
+        <tr><td class="mono">PA0041</td><td>Date Specifications</td><td>Key dates: hire date, seniority date, DOB, employment start</td><td>62,000</td><td>PERNR, DAT01 (hire), DAT02 (seniority), DAT03 (DOB)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:1.1rem;">Org Management</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>SAP Infotype</th><th>Description</th><th>Rows</th><th>Key Columns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">HRP1000</td><td>Object Master</td><td>All org objects: org units (O), positions (S), jobs (C)</td><td>2,529</td><td>OTYPE, OBJID, SHORT, STEXT</td></tr>
+        <tr><td class="mono">HRP1001</td><td>Relationships</td><td>Hierarchy links: org-to-org, position-to-org, person-to-position</td><td>64,464</td><td>OTYPE, OBJID, RELAT (relationship type), SCLAS, SOBID</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:1.1rem;">Recruiting</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>Description</th><th>Rows</th><th>Key Columns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">HRCM_REQUISITION</td><td>Job requisitions with position, location, comp level range, status</td><td>21,413</td><td>REQUISITION_ID, POSITION_ID, JOB_CODE, STATUS</td></tr>
+        <tr><td class="mono">HRCM_CANDIDATE</td><td>External candidates with source channel tracking</td><td>192,516</td><td>CANDIDATE_ID, FIRST_NAME, LAST_NAME, SOURCE</td></tr>
+        <tr><td class="mono">HRCM_APPLICATION</td><td>Application lifecycle: stage, status, rating</td><td>192,516</td><td>APPLICATION_ID, CANDIDATE_ID, REQUISITION_ID, STATUS, STAGE</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:1.1rem;">Workforce Planning (BPC)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>Description</th><th>Rows</th><th>Key Columns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">BPC_HEADCOUNT_PLAN</td><td>Quarterly planned vs actual headcount by division</td><td>200</td><td>PLAN_ID, FISCAL_YEAR, DIVISION_CODE, PLANNED_HEADCOUNT, ACTUAL_HEADCOUNT</td></tr>
+        <tr><td class="mono">BPC_COST_PLAN</td><td>Labor cost projections: planned, actual, benefits, overtime, contractor, training</td><td>200</td><td>PLAN_ID, PLANNED_LABOR_COST, ACTUAL_LABOR_COST, BENEFITS_COST</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:1.1rem;">Skills, Training &amp; ML</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>Description</th><th>Rows</th><th>Key Columns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">HCM_QUALIFICATIONS</td><td>Master catalog of 30 skills/competencies across 8 categories</td><td>30</td><td>QUAL_ID, QUAL_NAME, QUAL_CATEGORY</td></tr>
+        <tr><td class="mono">HCM_EMPLOYEE_QUALS</td><td>Employee-skill mappings with proficiency ratings (1-5)</td><td>309,272</td><td>PERNR, QUAL_ID, PROFICIENCY, VERIFIED</td></tr>
+        <tr><td class="mono">HCM_TRAINING</td><td>Training enrollment and completion records for 20 courses</td><td>217,256</td><td>PERNR, COURSE_ID, STATUS, SCORE, PROVIDER</td></tr>
+        <tr><td class="mono">ATTRITION_RISK</td><td>ML-ready risk scores for active employees with feature columns</td><td>24,226</td><td>PERNR, RISK_SCORE, RISK_CATEGORY, TENURE_YEARS, ENGAGEMENT_SCORE</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ─── RELATIONSHIPS ────────────────────────────────────── -->
+<section id="relationships">
+  <h2 class="section-title"><span class="dot"></span>Table Relationships</h2>
+  <div class="callout">
+    <strong>Join Key:</strong> <span class="mono">PERNR</span> (Personnel Number) is the universal join key across all employee-level tables.
+    Org structure tables link via <span class="mono">OBJID</span>. Recruiting tables use <span class="mono">REQUISITION_ID</span> and <span class="mono">CANDIDATE_ID</span>.
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>From Table</th><th>Join Key</th><th>To Table</th><th>Join Key</th><th>Relationship</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">PA0000</td><td class="mono">PERNR</td><td class="mono">PA0001</td><td class="mono">PERNR</td><td>Events &rarr; Org Assignment</td></tr>
+        <tr><td class="mono">PA0000</td><td class="mono">PERNR</td><td class="mono">PA0002</td><td class="mono">PERNR</td><td>Events &rarr; Personal Data</td></tr>
+        <tr><td class="mono">PA0001</td><td class="mono">PERNR</td><td class="mono">PA0008</td><td class="mono">PERNR</td><td>Org Assignment &rarr; Pay</td></tr>
+        <tr><td class="mono">PA0001</td><td class="mono">ORGEH</td><td class="mono">HRP1000</td><td class="mono">OBJID</td><td>Employee &rarr; Org Unit (WHERE OTYPE='O')</td></tr>
+        <tr><td class="mono">PA0001</td><td class="mono">PLANS</td><td class="mono">HRP1000</td><td class="mono">OBJID</td><td>Employee &rarr; Position (WHERE OTYPE='S')</td></tr>
+        <tr><td class="mono">PA0001</td><td class="mono">STELL</td><td class="mono">HRP1000</td><td class="mono">OBJID</td><td>Employee &rarr; Job (WHERE OTYPE='C')</td></tr>
+        <tr><td class="mono">HRP1001</td><td class="mono">SOBID</td><td class="mono">HRP1000</td><td class="mono">OBJID</td><td>Relationship target &rarr; Object</td></tr>
+        <tr><td class="mono">HRCM_APPLICATION</td><td class="mono">REQUISITION_ID</td><td class="mono">HRCM_REQUISITION</td><td class="mono">REQUISITION_ID</td><td>Application &rarr; Requisition</td></tr>
+        <tr><td class="mono">HRCM_APPLICATION</td><td class="mono">CANDIDATE_ID</td><td class="mono">HRCM_CANDIDATE</td><td class="mono">CANDIDATE_ID</td><td>Application &rarr; Candidate</td></tr>
+        <tr><td class="mono">HCM_EMPLOYEE_QUALS</td><td class="mono">QUAL_ID</td><td class="mono">HCM_QUALIFICATIONS</td><td class="mono">QUAL_ID</td><td>Employee Skill &rarr; Skill Catalog</td></tr>
+        <tr><td class="mono">ATTRITION_RISK</td><td class="mono">PERNR</td><td class="mono">PA0001</td><td class="mono">PERNR</td><td>Risk Score &rarr; Employee</td></tr>
+        <tr><td class="mono">BPC_HEADCOUNT_PLAN</td><td class="mono">DIVISION_CODE</td><td class="mono">PA0001</td><td class="mono">BTRTL</td><td>Plan &rarr; Division</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ─── ORG STRUCTURE ────────────────────────────────────── -->
+<section id="org">
+  <h2 class="section-title"><span class="dot"></span>Organizational Structure</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:16px;">Divisions (Active Headcount)</h3>
+      <div class="bar-row"><div class="bar-label">Peripheral Int.</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,091</div></div></div>
+      <div class="bar-row"><div class="bar-label">Cardiology</div><div class="bar-track"><div class="bar-fill" style="width:98%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,046</div></div></div>
+      <div class="bar-row"><div class="bar-label">Interventional</div><div class="bar-track"><div class="bar-fill" style="width:98%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,042</div></div></div>
+      <div class="bar-row"><div class="bar-label">Corporate</div><div class="bar-track"><div class="bar-fill" style="width:97%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,016</div></div></div>
+      <div class="bar-row"><div class="bar-label">Endoscopy</div><div class="bar-track"><div class="bar-fill" style="width:97%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,011</div></div></div>
+      <div class="bar-row"><div class="bar-label">MedSurg</div><div class="bar-track"><div class="bar-fill" style="width:97%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,010</div></div></div>
+      <div class="bar-row"><div class="bar-label">Neuromod.</div><div class="bar-track"><div class="bar-fill" style="width:97%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,009</div></div></div>
+      <div class="bar-row"><div class="bar-label">Rhythm Mgmt</div><div class="bar-track"><div class="bar-fill" style="width:97%;background:linear-gradient(90deg,var(--accent),var(--cyan));">3,001</div></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:16px;">Top Locations (Active Headcount)</h3>
+      <div class="bar-row"><div class="bar-label">Marlborough, MA</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));">4,303</div></div></div>
+      <div class="bar-row"><div class="bar-label">Maple Grove, MN</div><div class="bar-track"><div class="bar-fill" style="width:86%;background:linear-gradient(90deg,var(--accent2),var(--accent));">3,685</div></div></div>
+      <div class="bar-row"><div class="bar-label">Arden Hills, MN</div><div class="bar-track"><div class="bar-fill" style="width:67%;background:linear-gradient(90deg,var(--accent2),var(--accent));">2,901</div></div></div>
+      <div class="bar-row"><div class="bar-label">Valencia, CA</div><div class="bar-track"><div class="bar-fill" style="width:45%;background:linear-gradient(90deg,var(--accent2),var(--accent));">1,952</div></div></div>
+      <div class="bar-row"><div class="bar-label">Spencer, IN</div><div class="bar-track"><div class="bar-fill" style="width:35%;background:linear-gradient(90deg,var(--accent2),var(--accent));">1,508</div></div></div>
+      <div class="bar-row"><div class="bar-label">Covington, GA</div><div class="bar-track"><div class="bar-fill" style="width:30%;background:linear-gradient(90deg,var(--accent2),var(--accent));">1,272</div></div></div>
+      <div class="bar-row"><div class="bar-label">Fremont, CA</div><div class="bar-track"><div class="bar-fill" style="width:28%;background:linear-gradient(90deg,var(--accent2),var(--accent));">1,219</div></div></div>
+      <div class="bar-row"><div class="bar-label">Other (8 sites)</div><div class="bar-track"><div class="bar-fill" style="width:86%;background:linear-gradient(90deg,#555,#777);">6,386</div></div></div>
+    </div>
+  </div>
+
+  <h3 style="font-size:1rem;margin:28px 0 16px;">Job Families (All Employees)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Family</th><th>Employees</th><th>Example Roles</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">MGT</td><td>Management</td><td>7,691</td><td>Team Lead, Manager, Director, VP, SVP, C-Suite</td></tr>
+        <tr><td class="mono">ENG</td><td>Engineering</td><td>6,645</td><td>Associate Engineer &rarr; Fellow</td></tr>
+        <tr><td class="mono">SLS</td><td>Sales</td><td>5,492</td><td>Sales Associate &rarr; VP Sales</td></tr>
+        <tr><td class="mono">RD</td><td>R&amp;D</td><td>5,412</td><td>Research Associate &rarr; R&amp;D Director</td></tr>
+        <tr><td class="mono">IT</td><td>Information Technology</td><td>5,332</td><td>IT Support &rarr; IT Director</td></tr>
+        <tr><td class="mono">MFG</td><td>Manufacturing</td><td>5,311</td><td>Production Associate &rarr; Manufacturing Manager</td></tr>
+        <tr><td class="mono">FIN</td><td>Finance</td><td>4,436</td><td>Financial Analyst &rarr; Director Finance</td></tr>
+        <tr><td class="mono">REG</td><td>Regulatory</td><td>4,420</td><td>Regulatory Specialist &rarr; Director Regulatory</td></tr>
+        <tr><td class="mono">MKT</td><td>Marketing</td><td>4,376</td><td>Marketing Coordinator &rarr; Director Marketing</td></tr>
+        <tr><td class="mono">OPS</td><td>Operations</td><td>4,362</td><td>Operations Associate &rarr; Director Operations</td></tr>
+        <tr><td class="mono">HR</td><td>Human Resources</td><td>4,273</td><td>HR Coordinator &rarr; HR Director</td></tr>
+        <tr><td class="mono">QA</td><td>Quality</td><td>4,250</td><td>Quality Inspector &rarr; Quality Manager</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="font-size:1rem;margin:28px 0 16px;">Org Hierarchy Depth</h3>
+  <p style="color:var(--muted);margin-bottom:12px;">262 org units across 3 levels: Division &rarr; Department &rarr; Team. 2,210 positions mapped to org units.</p>
+  <div class="info-card" style="display:inline-block;">
+    <ul>
+      <li><span>Level 1 (Divisions)</span> <span>8</span></li>
+      <li><span>Level 2 (Departments per Div)</span> <span>6&ndash;12</span></li>
+      <li><span>Level 3 (Teams per Dept)</span> <span>2&ndash;4</span></li>
+      <li><span>Positions per Org Unit</span> <span>3&ndash;15</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─── COMPENSATION ─────────────────────────────────────── -->
+<section id="comp">
+  <h2 class="section-title"><span class="dot"></span>Compensation Structure</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Level</th><th>Employees</th><th>Avg Salary</th><th>Min</th><th>Max</th><th>Band Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tag-green">L1</span></td><td>4,834</td><td>$56,622</td><td>$45,000</td><td>$74,167</td><td>Entry level / Individual contributor I</td></tr>
+        <tr><td><span class="tag tag-green">L2</span></td><td>11,050</td><td>$72,060</td><td>$55,000</td><td>$100,383</td><td>Individual contributor II</td></tr>
+        <tr><td><span class="tag tag-blue">L3</span></td><td>12,694</td><td>$95,119</td><td>$74,405</td><td>$128,288</td><td>Senior individual contributor</td></tr>
+        <tr><td><span class="tag tag-blue">L4</span></td><td>13,061</td><td>$120,972</td><td>$95,000</td><td>$166,827</td><td>Staff / Lead level</td></tr>
+        <tr><td><span class="tag tag-amber">L5</span></td><td>10,416</td><td>$154,330</td><td>$120,000</td><td>$207,687</td><td>Principal / Manager</td></tr>
+        <tr><td><span class="tag tag-amber">L6</span></td><td>5,760</td><td>$191,111</td><td>$150,000</td><td>$259,377</td><td>Senior Manager / Director</td></tr>
+        <tr><td><span class="tag tag-purple">L7</span></td><td>2,851</td><td>$237,149</td><td>$180,000</td><td>$310,631</td><td>Director / VP</td></tr>
+        <tr><td><span class="tag tag-purple">L8</span></td><td>1,039</td><td>$334,674</td><td>$250,000</td><td>$421,644</td><td>VP / SVP</td></tr>
+        <tr><td><span class="tag tag-red">L9</span></td><td>295</td><td>$488,188</td><td>$376,110</td><td>$658,952</td><td>SVP / C-Suite</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>Pay Scale Areas:</strong>
+    PS01 (Northeast: MA, CT) | PS02 (Midwest: MN, IN, IL) | PS03 (West Coast: CA) | PS04 (Southeast: GA, FL) | PS05 (Mountain: CO, TX)
+  </div>
+  <p style="color:var(--muted);">Gender split: 52% Male (32,294) / 48% Female (29,706). Salaries follow a normal distribution within each band, centered at the midpoint.</p>
+</section>
+
+<!-- ─── EVENTS ───────────────────────────────────────────── -->
+<section id="events">
+  <h2 class="section-title"><span class="dot"></span>Workforce Events (PA0000)</h2>
+  <p style="color:var(--muted);margin-bottom:20px;">Event-based history model: every material change is recorded as a row in PA0000 with an action type code (MASSN).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>MASSN</th><th>Action</th><th>Total Events</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">06</td><td>Pay Change</td><td>62,535</td><td>Annual merit increases, market adjustments, equity adjustments (typically March&ndash;April)</td></tr>
+        <tr><td class="mono">01</td><td>Hire</td><td>59,413</td><td>New hires with seasonal patterns. Includes pre-2020 historical hires.</td></tr>
+        <tr><td class="mono">10</td><td>Voluntary Termination</td><td>22,692</td><td>Resignations: better opportunity, relocation, career change, comp, work-life balance</td></tr>
+        <tr><td class="mono">04</td><td>Promotion</td><td>19,997</td><td>~8% annual promotion rate. Clustered Q1 (annual review cycle)</td></tr>
+        <tr><td class="mono">03</td><td>Transfer</td><td>12,596</td><td>Cross-division transfers: business need, employee request, reorg</td></tr>
+        <tr><td class="mono">11</td><td>Involuntary Termination</td><td>12,309</td><td>Performance, policy violation, position elimination, restructuring</td></tr>
+        <tr><td class="mono">12</td><td>Retirement</td><td>186</td><td>Normal and early retirement (L7+ employees only, 15% chance)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>Attrition Modeling:</strong> Base rate ~12% annually with modifiers:
+    tenure &lt;1yr = 1.8x | tenure &lt;2yr = 1.3x | tenure &gt;10yr = 0.6x |
+    senior (L6+) = 0.7x | 2020&ndash;2021 (COVID) = 0.85x | 2022 (Great Resignation) = 1.25x
+  </div>
+</section>
+
+<!-- ─── RECRUITING ───────────────────────────────────────── -->
+<section id="recruiting">
+  <h2 class="section-title"><span class="dot"></span>Recruiting Pipeline</h2>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="value">21,413</div><div class="label">Requisitions</div></div>
+    <div class="kpi-card"><div class="value">192,516</div><div class="label">Candidates</div></div>
+    <div class="kpi-card"><div class="value">9:1</div><div class="label">Avg Candidates / Req</div></div>
+    <div class="kpi-card"><div class="value">11.1%</div><div class="label">Offer Rate</div></div>
+  </div>
+  <div class="two-col">
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:12px;">Application Status Funnel</h3>
+      <div class="bar-row"><div class="bar-label">Rejected</div><div class="bar-track"><div class="bar-fill" style="width:71%;background:var(--red);">136,684</div></div></div>
+      <div class="bar-row"><div class="bar-label">Withdrawn</div><div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--amber);">34,419</div></div></div>
+      <div class="bar-row"><div class="bar-label">Hired</div><div class="bar-track"><div class="bar-fill" style="width:11%;background:var(--green);">21,413</div></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:12px;">Source Channels</h3>
+      <p style="color:var(--muted);font-size:0.9rem;">
+        LinkedIn, Indeed, Referral, Career Site, Recruiter, University &mdash; evenly distributed with slight random variation per requisition.
+        Each requisition generates 3&ndash;15 candidates. Requisitions open 30&ndash;120 days before hire date and close 0&ndash;14 days after.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SKILLS & TRAINING ────────────────────────────────── -->
+<section id="skills">
+  <h2 class="section-title"><span class="dot"></span>Skills &amp; Training</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:12px;">Top Skills by Employee Count</h3>
+      <div class="bar-row"><div class="bar-label">Agile/Scrum</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,520</div></div></div>
+      <div class="bar-row"><div class="bar-label">Biocompat Testing</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,520</div></div></div>
+      <div class="bar-row"><div class="bar-label">Six Sigma</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,490</div></div></div>
+      <div class="bar-row"><div class="bar-label">Project Mgmt</div><div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,484</div></div></div>
+      <div class="bar-row"><div class="bar-label">Salesforce CRM</div><div class="bar-track"><div class="bar-fill" style="width:99%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,461</div></div></div>
+      <div class="bar-row"><div class="bar-label">Presentation</div><div class="bar-track"><div class="bar-fill" style="width:99%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,451</div></div></div>
+      <div class="bar-row"><div class="bar-label">Leadership</div><div class="bar-track"><div class="bar-fill" style="width:99%;background:linear-gradient(90deg,var(--green),var(--cyan));">10,406</div></div></div>
+      <p style="color:var(--muted);font-size:0.85rem;margin-top:8px;">30 skills total across 8 categories: Quality, Operations, Management, Technology, Analytics, Regulatory, Engineering, Clinical, R&amp;D, Soft Skills. Each employee has 2&ndash;8 skills, proficiency 1&ndash;5.</p>
+    </div>
+    <div>
+      <h3 style="font-size:1rem;margin-bottom:12px;">Training Completion</h3>
+      <div class="kpi-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="kpi-card"><div class="value">141,195</div><div class="label">Completed</div></div>
+        <div class="kpi-card"><div class="value">32,875</div><div class="label">In Progress</div></div>
+        <div class="kpi-card"><div class="value">21,464</div><div class="label">Enrolled</div></div>
+        <div class="kpi-card"><div class="value">21,722</div><div class="label">Cancelled</div></div>
+      </div>
+      <p style="color:var(--muted);font-size:0.85rem;margin-top:12px;">20 courses available. Duration: 4&ndash;80 hours. Providers: Internal, External Vendor, Online LMS, Conference. 65% completion rate. Scores 70&ndash;100 for 70% of completed courses.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ATTRITION RISK ───────────────────────────────────── -->
+<section id="attrition">
+  <h2 class="section-title"><span class="dot"></span>Attrition Risk (ML Ready)</h2>
+  <p style="color:var(--muted);margin-bottom:20px;">Pre-computed risk scores for all 24,226 active employees. Designed as ML training/inference data.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Risk Category</th><th>Count</th><th>Avg Score</th><th>Avg Tenure (yrs)</th><th>Avg Engagement</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tag-red">High</span></td><td>766 (3.2%)</td><td>0.2989</td><td>1.3</td><td>3.76</td></tr>
+        <tr><td><span class="tag tag-amber">Medium</span></td><td>3,821 (15.8%)</td><td>0.1851</td><td>6.3</td><td>3.73</td></tr>
+        <tr><td><span class="tag tag-green">Low</span></td><td>19,639 (81.1%)</td><td>0.0699</td><td>12.0</td><td>3.75</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>Feature Columns:</strong> RISK_SCORE (0-1), TENURE_YEARS, COMP_RATIO, LAST_PROMO_MONTHS, ENGAGEMENT_SCORE (2.5-5.0),
+    MANAGER_RATING (1-5), FLIGHT_RISK_FACTORS (categorical: tenure&lt;2yr, no_promo_3yr, below_market_comp, mgr_change,
+    engagement_decline, peer_departures, role_stagnation, none)
+  </div>
+</section>
+
+<!-- ─── REALISM FEATURES ─────────────────────────────────── -->
+<section id="realism">
+  <h2 class="section-title"><span class="dot"></span>Built-in Realism</h2>
+  <div class="realism-grid">
+    <div class="realism-card">
+      <h5>Seasonal Hiring Patterns</h5>
+      <p>Monthly weights simulate real Acme hiring cycles: peaks in June (0.11) and March/September (0.09-0.10), troughs in Jan/Nov (0.06).</p>
+    </div>
+    <div class="realism-card">
+      <h5>Correlated Attrition</h5>
+      <p>Early tenure (&lt;1yr) = 1.8x base rate. Senior (L6+) = 0.7x. COVID years (2020-21) dampened. Great Resignation 2022 = 1.25x spike.</p>
+    </div>
+    <div class="realism-card">
+      <h5>Compensation Bands</h5>
+      <p>9-level structure (L1-L9) with normally distributed salaries. Bands widen at higher levels. Regional pay scale areas adjust for COL.</p>
+    </div>
+    <div class="realism-card">
+      <h5>Org Hierarchy</h5>
+      <p>3-level hierarchy: Division &rarr; Department &rarr; Team. 6-12 departments per division. Span of control 3-15 positions per org unit.</p>
+    </div>
+    <div class="realism-card">
+      <h5>Annual Review Cycle</h5>
+      <p>Pay changes concentrated in March-April (annual merit cycle). Promotions weighted toward Q1. ~25% get annual pay change, ~8% promoted.</p>
+    </div>
+    <div class="realism-card">
+      <h5>Recruiting Realism</h5>
+      <p>Each hire generates a full funnel: 3-15 candidates, multi-stage pipeline (Resume Review &rarr; Phone &rarr; Technical &rarr; Final &rarr; Offer). Time-to-fill: 30-120 days.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ICEBERG CONVERSION ───────────────────────────────── -->
+<section id="iceberg">
+  <h2 class="section-title"><span class="dot"></span>Iceberg Conversion Guide</h2>
+  <div class="callout">
+    <strong>Current State:</strong> Tables are standard Snowflake tables. To convert to Iceberg format, you need an S3 bucket with IAM role trust policy.
+  </div>
+  <div class="info-card">
+    <h4>Steps to Convert</h4>
+    <ol style="color:var(--muted);font-size:0.9rem;padding-left:20px;line-height:2;">
+      <li>Create an S3 bucket (e.g., <span class="mono">s3://my-workforce-iceberg/</span>)</li>
+      <li>Configure IAM role with trust policy for your Snowflake account</li>
+      <li>Create external volume: <span class="mono">CREATE EXTERNAL VOLUME wp_ext_vol ...</span></li>
+      <li>For each table, run:<br>
+        <span class="mono" style="color:var(--accent);">CREATE OR REPLACE ICEBERG TABLE &lt;table_name&gt;_ice<br>
+        &nbsp;&nbsp;CATALOG = 'SNOWFLAKE'<br>
+        &nbsp;&nbsp;EXTERNAL_VOLUME = 'wp_ext_vol'<br>
+        &nbsp;&nbsp;BASE_LOCATION = '&lt;table_name&gt;'<br>
+        &nbsp;&nbsp;AS SELECT * FROM &lt;table_name&gt;;</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+</div>
+
+<div class="footer">
+  Generated April 3, 2026 &bull; Acme Workforce Planning Synthetic Data &bull; All data is fabricated &mdash; no real employee information.
+</div>
+
+</body>
+</html>

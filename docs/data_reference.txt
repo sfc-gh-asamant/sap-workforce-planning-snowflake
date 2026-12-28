@@ -1,0 +1,566 @@
+================================================================================
+Acme WORKFORCE PLANNING - SYNTHETIC DATA REFERENCE
+================================================================================
+Last Updated: April 3, 2026
+Database: WORKFORCE_PLANNING_SV
+Schema: SAP_RAW
+Account: YOUR-ACCOUNT
+Table Format: Standard Snowflake (Iceberg-ready, conversion pending S3 setup)
+================================================================================
+
+PURPOSE
+-------
+This is a fully synthetic SAP workforce planning database modeled after Acme MedTech's organizational structure. ALL data is fabricated. No real employee
+data exists. Designed for: Demo/POC, Analytics/BI, ML/AI model training, and
+Cortex Analyst natural language query integration.
+
+COMPANY CONTEXT
+---------------
+Company: Acme MedTech (medical devices)
+Divisions: MedSurg, Cardiology, Rhythm Management, Neuromodulation, Endoscopy,
+           Interventional Cardiology, Peripheral Interventions, Corporate
+Geography: United States only (15 locations)
+Headquarters: Marlborough, MA
+Total employees generated: 62,000 (all-time)
+Currently active employees: 24,226
+Historical time range: 2005-2026 (hire dates), events from 2020-March 2026
+SAP modules represented: SuccessFactors, HCM PA Infotypes, Org Management,
+                         BW/BPC Planning, Learning Management
+
+================================================================================
+TABLE CATALOG (18 tables, ~1.5M total rows)
+================================================================================
+
+--- CORE HR (PA INFOTYPES) ---
+
+TABLE: PA0000 (Actions)
+  Rows: 189,728
+  Description: All workforce events in event-based history model.
+  Primary key: Composite (PERNR + BEGDA + MASSN)
+  Columns:
+    PERNR       TEXT     - Personnel number (8-digit, e.g. "12345678")
+    INFTY       TEXT     - Infotype code (always "0000")
+    SUBTY       TEXT     - Subtype (empty)
+    BEGDA       NUMBER   - Event effective date (epoch/numeric format)
+    ENDDA       NUMBER   - End date (9999-12-31 for open-ended)
+    MASSN       TEXT     - Action type code:
+                           01=Hire, 02=Rehire, 03=Transfer, 04=Promotion,
+                           05=Demotion, 06=Pay Change, 07=Org Reassignment,
+                           10=Voluntary Termination, 11=Involuntary Termination,
+                           12=Retirement, 13=Leave of Absence, 14=Return from Leave
+    MASSG       TEXT     - Action reason (e.g. "New Position", "Better Opportunity")
+    STAT2       TEXT     - Employment status ("3"=Active, "0"=Withdrawn/Terminated)
+    ACTION_TEXT TEXT     - Human-readable action name
+  Event counts:
+    Hire:                    59,413
+    Pay Change:              62,535
+    Voluntary Termination:   22,692
+    Promotion:               19,997
+    Transfer:                12,596
+    Involuntary Termination: 12,309
+    Retirement:                 186
+
+TABLE: PA0001 (Org Assignment)
+  Rows: 62,000
+  Description: Organizational assignment for each employee.
+  Primary key: PERNR
+  Columns:
+    PERNR   TEXT   - Personnel number
+    INFTY   TEXT   - "0001"
+    SUBTY   TEXT   - Subtype
+    BEGDA   NUMBER - Effective date
+    ENDDA   NUMBER - End date
+    BUKRS   TEXT   - Company code (always "CO01")
+    WERKS   TEXT   - Personnel area / location code:
+                     MARL=Marlborough MA (HQ), MGRV=Maple Grove MN,
+                     ARDN=Arden Hills MN, VALE=Valencia CA,
+                     SPEN=Spencer IN, COVI=Covington GA,
+                     FREM=Fremont CA, QUCY=Quincy MA,
+                     NATK=Natick MA, HTFD=Hartford CT,
+                     CHGO=Chicago IL, DALS=Dallas TX,
+                     ATLA=Atlanta GA, MIAM=Miami FL, DENV=Denver CO
+    BTRTL   TEXT   - Division code:
+                     1000=MedSurg, 2000=Cardiology, 3000=Rhythm Management,
+                     4000=Neuromodulation, 5000=Endoscopy,
+                     6000=Interventional Cardiology,
+                     7000=Peripheral Interventions, 8000=Corporate
+    PERSG   TEXT   - Employee group ("1"=IC levels 1-3, "2"=levels 4-6, "3"=levels 7+)
+    PERSK   TEXT   - Employee subgroup / job family code (ENG, MFG, QA, SLS, MKT, FIN, HR, IT, OPS, RD, REG, MGT)
+    ORGEH   TEXT   - Org unit ID (links to HRP1000 WHERE OTYPE='O')
+    PLANS   TEXT   - Position ID (links to HRP1000 WHERE OTYPE='S')
+    STELL   TEXT   - Job code (links to HRP1000 WHERE OTYPE='C')
+    KOSTL   TEXT   - Cost center (format: CC{division_code}{3-digit})
+    ABKRS   TEXT   - Payroll area (always "US01")
+
+TABLE: PA0002 (Personal Data)
+  Rows: 62,000
+  Description: Employee personal information.
+  Primary key: PERNR
+  Columns:
+    PERNR  TEXT   - Personnel number
+    INFTY  TEXT   - "0002"
+    SUBTY  TEXT   - Subtype
+    BEGDA  NUMBER - Effective date
+    ENDDA  NUMBER - End date
+    VORNA  TEXT   - First name
+    NACHN  TEXT   - Last name
+    MIDNM  TEXT   - Middle initial
+    GESCH  TEXT   - Gender ("1"=Male, "2"=Female)
+    GBDAT  NUMBER - Date of birth
+    NATIO  TEXT   - Nationality (always "US")
+    SPRSL  TEXT   - Language (always "EN")
+  Gender split: 52% Male (32,294) / 48% Female (29,706)
+
+TABLE: PA0006 (Addresses)
+  Rows: 62,000
+  Description: Employee home addresses (synthetic).
+  Primary key: PERNR
+  Columns:
+    PERNR  TEXT   - Personnel number
+    INFTY  TEXT   - "0006"
+    SUBTY  TEXT   - "1" (permanent address)
+    BEGDA  NUMBER - Effective date
+    ENDDA  NUMBER - End date
+    STRAS  TEXT   - Street (e.g. "1234 Main St")
+    ORT01  TEXT   - City
+    ORT02  TEXT   - Apartment (30% have one)
+    REGIO  TEXT   - State code (MA, MN, CA, etc.)
+    PSTLZ  TEXT   - Zip code
+    LAND1  TEXT   - Country (always "US")
+
+TABLE: PA0008 (Basic Pay)
+  Rows: 62,000
+  Description: Compensation data.
+  Primary key: PERNR
+  Columns:
+    PERNR     TEXT   - Personnel number
+    INFTY     TEXT   - "0008"
+    SUBTY     TEXT   - "0"
+    BEGDA     NUMBER - Effective date
+    ENDDA     NUMBER - End date
+    TRFAR     TEXT   - Pay scale area:
+                       PS01=Northeast, PS02=Midwest, PS03=West Coast,
+                       PS04=Southeast, PS05=Mountain
+    TRFGB     TEXT   - Pay scale group / comp level: L1 through L9
+    TRFGR     TEXT   - Pay scale type / job family code
+    TRFST     TEXT   - Pay scale step (level * 1, zero-padded)
+    ANSAL     NUMBER - Annual salary (USD)
+    WAESSION  TEXT   - Currency (always "USD")
+    DIVGV     TEXT   - Pay frequency (always "Monthly")
+    BSGRD     TEXT   - Capacity utilization level
+    LGA       NUMBER - Comp level as integer (1-9)
+  Compensation bands:
+    L1: $45,000 - $65,000  (avg $56,622)  - Entry level
+    L2: $55,000 - $85,000  (avg $72,060)  - IC II
+    L3: $75,000 - $110,000 (avg $95,119)  - Senior IC
+    L4: $95,000 - $140,000 (avg $120,972) - Staff/Lead
+    L5: $120,000-$180,000  (avg $154,330) - Principal/Manager
+    L6: $150,000-$220,000  (avg $191,111) - Sr Manager/Director
+    L7: $180,000-$280,000  (avg $237,149) - Director/VP
+    L8: $250,000-$400,000  (avg $334,674) - VP/SVP
+    L9: $350,000-$600,000  (avg $488,188) - SVP/C-Suite
+
+TABLE: PA0014 (Recurring Payments)
+  Rows: 55,879
+  Description: Bonus targets and allowances.
+  Primary key: Composite (PERNR + SUBTY)
+  Columns:
+    PERNR         TEXT  - Personnel number
+    INFTY         TEXT  - "0014"
+    SUBTY         TEXT  - "0001" (bonus) or "0002" (car allowance)
+    BEGDA         NUMBER
+    ENDDA         NUMBER
+    LGART         TEXT  - Wage type: "1000"=Performance Bonus, "2000"=Car Allowance
+    BETRG         FLOAT - Amount (bonus=5-15% of salary, car=$200-$800/mo)
+    WAESSION_P14  TEXT  - Currency
+    ZESSION       TEXT  - Frequency
+    DESCRIPTION   TEXT  - Text description
+  60% of employees have bonus targets, 30% have car allowances.
+
+TABLE: PA0041 (Date Specifications)
+  Rows: 62,000
+  Description: Key employment dates.
+  Primary key: PERNR
+  Columns:
+    PERNR  TEXT   - Personnel number
+    INFTY  TEXT   - "0041"
+    BEGDA  NUMBER - Effective date
+    ENDDA  NUMBER - End date
+    DAR01  TEXT   - Date type "01" (hire)
+    DAT01  NUMBER - Hire date
+    DAR02  TEXT   - Date type "02" (seniority)
+    DAT02  NUMBER - Seniority date (hire date minus 0-3 years)
+    DAR03  TEXT   - Date type "03" (DOB)
+    DAT03  NUMBER - Date of birth
+    DAR04  TEXT   - Date type "06" (employment start)
+    DAT04  NUMBER - Employment start date
+
+--- ORG MANAGEMENT ---
+
+TABLE: HRP1000 (Object Master)
+  Rows: 2,529
+  Description: Master record for all org objects.
+  Primary key: Composite (OTYPE + OBJID)
+  Columns:
+    OTYPE  TEXT   - Object type: "O"=Org Unit, "S"=Position, "C"=Job
+    OBJID  TEXT   - Object ID
+    PLVAR  TEXT   - Plan variant (always "01")
+    ISTAT  TEXT   - Status ("1"=Active)
+    BEGDA  NUMBER - Valid from
+    ENDDA  NUMBER - Valid to
+    SHORT  TEXT   - Short description / abbreviation
+    STEXT  TEXT   - Long text description
+    LANGU  TEXT   - Language
+    INFTY  TEXT   - "1000"
+  Contains: 262 org units + 2,210 positions + 57 job codes = 2,529 records
+
+TABLE: HRP1001 (Relationships)
+  Rows: 64,464
+  Description: Relationships between org objects and people.
+  Primary key: Composite (OTYPE + OBJID + RELAT + SOBID)
+  Columns:
+    OTYPE             TEXT - Object type (O, S, P)
+    OBJID             TEXT - Object ID (org unit, position, or PERNR)
+    PLVAR             TEXT - Plan variant
+    RSIGN             TEXT - Relationship direction ("A"=active)
+    RELAT             TEXT - Relationship type:
+                             "002"=Reports to (org-to-org)
+                             "003"=Belongs to (position-to-org)
+                             "008"=Holder of (person-to-position)
+    BEGDA             NUMBER
+    ENDDA             NUMBER
+    SCLAS             TEXT - Related object type
+    SOBID             TEXT - Related object ID
+    INFTY             TEXT - "1001"
+    RELATIONSHIP_TEXT TEXT - Description
+
+--- RECRUITING ---
+
+TABLE: HRCM_REQUISITION (Job Requisitions)
+  Rows: 21,413
+  Description: One requisition per hire event from 2020+.
+  Primary key: REQUISITION_ID
+  Columns:
+    REQUISITION_ID    TEXT   - Unique req ID
+    POSITION_ID       TEXT   - Links to HRP1000
+    JOB_CODE          TEXT   - Job code
+    JOB_TITLE         TEXT   - Job title
+    DIVISION_CODE     TEXT   - Division
+    LOCATION_KEY      TEXT   - Location code
+    COST_CENTER       TEXT   - Cost center
+    OPEN_DATE         NUMBER - Date req opened (30-120 days before hire)
+    CLOSE_DATE        NUMBER - Date req closed (0-14 days after hire)
+    STATUS            TEXT   - Always "Filled"
+    HIRING_MANAGER_ID TEXT   - PERNR of hiring manager
+    COMP_LEVEL_MIN    NUMBER - Min compensation level
+    COMP_LEVEL_MAX    NUMBER - Max compensation level
+    HEADCOUNT_REQUESTED NUMBER - Always 1
+
+TABLE: HRCM_CANDIDATE (Candidates)
+  Rows: 192,516
+  Description: External candidates. 3-15 per requisition.
+  Primary key: CANDIDATE_ID
+  Columns:
+    CANDIDATE_ID  NUMBER - Unique candidate ID
+    FIRST_NAME    TEXT
+    LAST_NAME     TEXT
+    EMAIL         TEXT   - Synthetic email
+    PHONE         TEXT   - Synthetic phone
+    SOURCE        TEXT   - LinkedIn, Indeed, Referral, Career Site, Recruiter, University
+    CREATE_DATE   NUMBER - Date candidate entered system
+
+TABLE: HRCM_APPLICATION (Applications)
+  Rows: 192,516
+  Description: One application per candidate-requisition pair.
+  Primary key: APPLICATION_ID
+  Columns:
+    APPLICATION_ID TEXT   - Unique app ID
+    CANDIDATE_ID   NUMBER - Links to HRCM_CANDIDATE
+    REQUISITION_ID TEXT   - Links to HRCM_REQUISITION
+    APPLY_DATE     NUMBER - Application date
+    STATUS         TEXT   - Hired (11.1%), Rejected (71%), Withdrawn (17.9%)
+    STATUS_DATE    NUMBER - Date of last status change
+    STAGE          TEXT   - Resume Review, Phone Screen, Technical Interview, Final Interview, Offer
+    RATING         NUMBER - 1-5 candidate rating
+
+--- WORKFORCE PLANNING (BPC) ---
+
+TABLE: BPC_HEADCOUNT_PLAN
+  Rows: 200
+  Description: Quarterly planned vs actual headcount by division, 2020-2026.
+  Primary key: PLAN_ID
+  Columns:
+    PLAN_ID            TEXT   - e.g. "HP-2024-Q3-2000"
+    FISCAL_YEAR        NUMBER
+    FISCAL_QUARTER     NUMBER - 1-4
+    PERIOD             TEXT   - "2024-Q3"
+    DIVISION_CODE      TEXT   - Division code
+    DIVISION_NAME      TEXT   - Division name
+    PLANNED_HEADCOUNT  NUMBER - Target headcount
+    ACTUAL_HEADCOUNT   NUMBER - Actual (85-105% of planned)
+    OPEN_POSITIONS     NUMBER - Planned minus actual (min 0)
+    NEW_HIRES_PLANNED  NUMBER - 2-6% of planned
+    ATTRITION_PLANNED  NUMBER - 2-4% of planned
+    VERSION            TEXT   - Always "FINAL"
+
+TABLE: BPC_COST_PLAN
+  Rows: 200
+  Description: Quarterly labor cost projections by division.
+  Primary key: PLAN_ID
+  Columns:
+    PLAN_ID            TEXT
+    FISCAL_YEAR        NUMBER
+    FISCAL_QUARTER     NUMBER
+    PERIOD             TEXT
+    DIVISION_CODE      TEXT
+    DIVISION_NAME      TEXT
+    PLANNED_LABOR_COST FLOAT  - Planned quarterly labor cost
+    ACTUAL_LABOR_COST  FLOAT  - Actual (95-108% of planned)
+    BENEFITS_COST      FLOAT  - ~30% of salary
+    OVERTIME_COST      FLOAT  - 1-4% of salary
+    CONTRACTOR_COST    FLOAT  - $50K-$500K per quarter
+    TRAINING_BUDGET    FLOAT  - $500-$2000 per employee per quarter
+    CURRENCY           TEXT   - "USD"
+    VERSION            TEXT   - "FINAL"
+
+--- SKILLS & DEVELOPMENT ---
+
+TABLE: HCM_QUALIFICATIONS (Skills Catalog)
+  Rows: 30
+  Description: Master catalog of skills/competencies.
+  Primary key: QUAL_ID
+  Columns:
+    QUAL_ID          TEXT - SK001 through SK030
+    QUAL_NAME        TEXT - e.g. "Six Sigma", "Python Programming"
+    QUAL_CATEGORY    TEXT - Quality, Operations, Management, Technology, Analytics,
+                           Regulatory, Engineering, Clinical, R&D, Soft Skills, Finance
+    PROFICIENCY_SCALE TEXT - "1-5"
+    STATUS           TEXT - "Active"
+
+TABLE: HCM_EMPLOYEE_QUALS (Employee Qualifications)
+  Rows: 309,272
+  Description: Employee-to-skill mappings. 2-8 skills per employee.
+  Primary key: Composite (PERNR + QUAL_ID)
+  Columns:
+    PERNR         TEXT   - Personnel number
+    QUAL_ID       TEXT   - Links to HCM_QUALIFICATIONS
+    PROFICIENCY   NUMBER - 1-5 rating
+    ACQUIRED_DATE NUMBER - Date skill was acquired
+    VERIFIED      TEXT   - "Y" or "N"
+    VERIFIED_BY   TEXT   - PERNR of verifier (50% populated)
+
+TABLE: HCM_TRAINING (Training Records)
+  Rows: 217,256
+  Description: Training enrollment and completion. 1-6 courses per employee.
+  Primary key: Composite (PERNR + COURSE_ID + START_DATE)
+  Columns:
+    PERNR          TEXT   - Personnel number
+    COURSE_ID      TEXT   - TR001 through TR020
+    COURSE_NAME    TEXT   - e.g. "Acme New Hire Orientation"
+    DURATION_HOURS NUMBER - 4-80 hours
+    START_DATE     NUMBER - Course start
+    END_DATE       NUMBER - Course end
+    STATUS         TEXT   - Completed (65%), In Progress (15%), Enrolled (10%), Cancelled (10%)
+    SCORE          FLOAT  - 70-100 for 70% of completed (NULL otherwise)
+    PROVIDER       TEXT   - Internal, External - Vendor, Online - LMS, Conference
+
+--- ML / ANALYTICS ---
+
+TABLE: ATTRITION_RISK
+  Rows: 24,226
+  Description: ML-ready attrition risk scores for all currently active employees.
+  Primary key: PERNR
+  Columns:
+    PERNR               TEXT  - Personnel number
+    RISK_SCORE          FLOAT - 0.0 to 1.0 probability
+    RISK_CATEGORY       TEXT  - High (>0.25), Medium (0.15-0.25), Low (<0.15)
+    MODEL_VERSION       TEXT  - "v2.3"
+    SCORE_DATE          NUMBER - Date scored (end of data range)
+    TENURE_YEARS        FLOAT - Years since hire
+    COMP_RATIO          FLOAT - 0.85-1.15 (salary vs market midpoint)
+    LAST_PROMO_MONTHS   NUMBER - Months since last promotion (0-60)
+    ENGAGEMENT_SCORE    FLOAT - 2.5-5.0
+    MANAGER_RATING      NUMBER - 1-5
+    FLIGHT_RISK_FACTORS TEXT  - Primary risk factor:
+                                tenure<2yr, no_promo_3yr, below_market_comp,
+                                mgr_change, engagement_decline, peer_departures,
+                                role_stagnation, none
+  Distribution:
+    High risk:   766 employees (3.2%), avg tenure 1.3 yrs
+    Medium risk: 3,821 employees (15.8%), avg tenure 6.3 yrs
+    Low risk:    19,639 employees (81.1%), avg tenure 12.0 yrs
+
+================================================================================
+KEY RELATIONSHIPS / JOIN PATTERNS
+================================================================================
+
+UNIVERSAL JOIN KEY: PERNR (Personnel Number, TEXT, 8-digit string)
+  Links: PA0000, PA0001, PA0002, PA0006, PA0008, PA0014, PA0041,
+         HCM_EMPLOYEE_QUALS, HCM_TRAINING, ATTRITION_RISK, HRP1001 (WHERE OTYPE='P')
+
+ORG STRUCTURE JOINS:
+  PA0001.ORGEH = HRP1000.OBJID (WHERE OTYPE='O')  -- Employee to Org Unit
+  PA0001.PLANS = HRP1000.OBJID (WHERE OTYPE='S')  -- Employee to Position
+  PA0001.STELL = HRP1000.OBJID (WHERE OTYPE='C')  -- Employee to Job
+  HRP1001.SOBID = HRP1000.OBJID                    -- Relationship target
+
+RECRUITING JOINS:
+  HRCM_APPLICATION.REQUISITION_ID = HRCM_REQUISITION.REQUISITION_ID
+  HRCM_APPLICATION.CANDIDATE_ID = HRCM_CANDIDATE.CANDIDATE_ID
+
+SKILLS JOINS:
+  HCM_EMPLOYEE_QUALS.QUAL_ID = HCM_QUALIFICATIONS.QUAL_ID
+
+PLANNING JOINS:
+  BPC_HEADCOUNT_PLAN.DIVISION_CODE = PA0001.BTRTL
+  BPC_COST_PLAN.DIVISION_CODE = PA0001.BTRTL
+
+================================================================================
+DIVISION CODE REFERENCE
+================================================================================
+1000 = MedSurg          (abbr: MS)
+2000 = Cardiology       (abbr: CRD)
+3000 = Rhythm Management (abbr: RM)
+4000 = Neuromodulation  (abbr: NM)
+5000 = Endoscopy        (abbr: ENDO)
+6000 = Interventional Cardiology (abbr: IC)
+7000 = Peripheral Interventions  (abbr: PI)
+8000 = Corporate        (abbr: CORP)
+
+================================================================================
+LOCATION CODE REFERENCE
+================================================================================
+MARL = Marlborough, MA  01752  (HQ)           ~4,303 active
+MGRV = Maple Grove, MN  55311  (Major)        ~3,685 active
+ARDN = Arden Hills, MN  55112  (Major)        ~2,901 active
+VALE = Valencia, CA      91355  (Major)        ~1,952 active
+SPEN = Spencer, IN       47460  (Manufacturing)~1,508 active
+COVI = Covington, GA     30014  (Manufacturing)~1,272 active
+FREM = Fremont, CA       94538  (R&D)          ~1,219 active
+QUCY = Quincy, MA        02169  (Office)       ~903 active
+NATK = Natick, MA        01760  (Office)       ~916 active
+HTFD = Hartford, CT      06103  (Field)        ~721 active
+CHGO = Chicago, IL       60601  (Field)        ~952 active
+DALS = Dallas, TX        75201  (Field)        ~1,025 active
+ATLA = Atlanta, GA       30301  (Field)        ~934 active
+MIAM = Miami, FL         33101  (Field)        ~962 active
+DENV = Denver, CO        80201  (Field)        ~973 active
+
+================================================================================
+JOB FAMILY REFERENCE
+================================================================================
+ENG = Engineering     (6 levels: Associate Engineer -> Fellow)
+MFG = Manufacturing   (5 levels: Production Associate -> Manufacturing Manager)
+QA  = Quality         (4 levels: Quality Inspector -> Quality Manager)
+SLS = Sales           (5 levels: Sales Associate -> VP Sales)
+MKT = Marketing       (4 levels: Marketing Coordinator -> Director Marketing)
+FIN = Finance         (4 levels: Financial Analyst -> Director Finance)
+HR  = Human Resources (4 levels: HR Coordinator -> HR Director)
+IT  = Information Technology (5 levels: IT Support -> IT Director)
+OPS = Operations      (4 levels: Operations Associate -> Director Operations)
+RD  = R&D             (5 levels: Research Associate -> R&D Director)
+REG = Regulatory      (4 levels: Regulatory Specialist -> Director Regulatory)
+MGT = Management      (7 levels: Team Lead -> C-Suite)
+
+================================================================================
+REALISM FEATURES BUILT INTO THE DATA
+================================================================================
+
+1. SEASONAL HIRING: Monthly weights simulate real patterns.
+   Peaks: June (0.11), March/September (0.09-0.10)
+   Troughs: January/November (0.06)
+
+2. CORRELATED ATTRITION: Base rate ~12% annually with modifiers:
+   - Tenure <1 year: 1.8x multiplier (high early turnover)
+   - Tenure <2 years: 1.3x
+   - Tenure >10 years: 0.6x (loyal employees)
+   - Senior (L6+): 0.7x (more retention)
+   - Junior (L1-L2): 1.2x
+   - 2020-2021: 0.85x (COVID dampening)
+   - 2022: 1.25x (Great Resignation effect)
+
+3. COMPENSATION: Normal distribution within bands. Salaries centered at band
+   midpoint with std dev = (max-min)/6. Regional pay scale areas.
+
+4. ANNUAL REVIEW CYCLE: Pay changes concentrated March-April. Promotions
+   weighted toward Q1. ~25% annual pay change rate. ~8% promotion rate.
+
+5. RECRUITING FUNNEL: Each hire generates 3-15 candidates. Time-to-fill
+   30-120 days. Multi-stage pipeline. 71% rejection, 18% withdrawal, 11% hire.
+
+6. ORG HIERARCHY: 3-level structure (Division -> Department -> Team).
+   6-12 departments per division. 2-4 teams per department.
+   3-15 positions per org unit. 2,210 positions total.
+
+================================================================================
+SAMPLE QUERIES
+================================================================================
+
+-- Active headcount by division
+SELECT p1.BTRTL, COUNT(DISTINCT p1.PERNR)
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.PA0001 p1
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.ATTRITION_RISK ar ON p1.PERNR = ar.PERNR
+GROUP BY p1.BTRTL;
+
+-- Average salary by comp level
+SELECT TRFGB, AVG(ANSAL), MIN(ANSAL), MAX(ANSAL)
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.PA0008
+GROUP BY TRFGB ORDER BY TRFGB;
+
+-- Termination events by year
+SELECT YEAR(TO_DATE(TO_CHAR(BEGDA), 'YYYYMMDD')) AS yr, COUNT(*)
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.PA0000
+WHERE MASSN IN ('10','11','12')
+GROUP BY yr ORDER BY yr;
+
+-- Full employee profile join
+SELECT p2.VORNA, p2.NACHN, p1.WERKS, p1.BTRTL, p8.ANSAL, p8.TRFGB,
+       ar.RISK_SCORE, ar.RISK_CATEGORY
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.PA0002 p2
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.PA0001 p1 ON p2.PERNR = p1.PERNR
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.PA0008 p8 ON p2.PERNR = p8.PERNR
+LEFT JOIN WORKFORCE_PLANNING_SV.SAP_RAW.ATTRITION_RISK ar ON p2.PERNR = ar.PERNR;
+
+-- Recruiting funnel
+SELECT r.JOB_TITLE, COUNT(DISTINCT a.CANDIDATE_ID) AS candidates,
+       SUM(CASE WHEN a.STATUS='Hired' THEN 1 ELSE 0 END) AS hires
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.HRCM_REQUISITION r
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.HRCM_APPLICATION a ON r.REQUISITION_ID = a.REQUISITION_ID
+GROUP BY r.JOB_TITLE;
+
+-- High risk employees with details
+SELECT ar.*, p2.VORNA, p2.NACHN, p8.ANSAL, p1.WERKS
+FROM WORKFORCE_PLANNING_SV.SAP_RAW.ATTRITION_RISK ar
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.PA0002 p2 ON ar.PERNR = p2.PERNR
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.PA0008 p8 ON ar.PERNR = p8.PERNR
+JOIN WORKFORCE_PLANNING_SV.SAP_RAW.PA0001 p1 ON ar.PERNR = p1.PERNR
+WHERE ar.RISK_CATEGORY = 'High'
+ORDER BY ar.RISK_SCORE DESC;
+
+================================================================================
+IMPORTANT NOTES FOR AGENTS
+================================================================================
+
+1. DATE FORMAT: BEGDA/ENDDA and other date columns are stored as NUMBER type
+   (epoch or numeric format from pandas). You may need to cast them:
+   TO_DATE(TO_CHAR(BEGDA), 'YYYYMMDD') or similar depending on the format.
+
+2. ACTIVE vs TERMINATED: To get only active employees, join to ATTRITION_RISK
+   (which only contains active employees) or filter PA0000 for employees whose
+   latest action is NOT a termination (MASSN NOT IN ('10','11','12')).
+
+3. ALL DATA IS SYNTHETIC: No real Acme MedTech employee data. Names are
+   randomly generated from common US name pools.
+
+4. ICEBERG CONVERSION PENDING: Tables are standard Snowflake format. Conversion
+   to Iceberg requires an external volume backed by S3. The CTAS pattern is:
+   CREATE ICEBERG TABLE <name> CATALOG='SNOWFLAKE'
+   EXTERNAL_VOLUME='<vol>' BASE_LOCATION='<name>' AS SELECT * FROM <source>;
+
+5. The generation script is at:
+   ./
+   It can be re-run to regenerate data with different parameters.
+
+================================================================================
+END OF REFERENCE
+================================================================================

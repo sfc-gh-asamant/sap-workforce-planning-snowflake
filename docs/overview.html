@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acme Workforce Planning — Snowflake</title>
+<style>
+  :root {
+    --sf-blue: #29B5E8;
+    --sf-dark: #1B2A4A;
+    --sf-navy: #1E3A5F;
+    --accent: #11A0D9;
+    --green: #2ECC71;
+    --orange: #F39C12;
+    --red: #E74C3C;
+    --purple: #8B5CF6;
+    --teal: #14B8A6;
+    --bg: #F8FAFB;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #2D3748;
+    --muted: #718096;
+    --code-bg: #F1F5F9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, var(--sf-dark) 0%, var(--sf-navy) 50%, #1A4F7A 100%);
+    color: white;
+    padding: 28px 40px 24px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(41,181,232,0.08);
+  }
+  .hero .badge {
+    display: inline-block;
+    background: rgba(41,181,232,0.2);
+    color: var(--sf-blue);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .hero h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+  .hero p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.75);
+    max-width: 820px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 28px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .hero-meta .stat { text-align: left; }
+  .hero-meta .stat-val {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--sf-blue);
+  }
+  .hero-meta .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .tab-bar {
+    display: flex;
+    background: var(--card);
+    border-bottom: 2px solid var(--border);
+    flex-shrink: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-bar button {
+    flex-shrink: 0;
+    padding: 12px 24px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .tab-bar button:hover { color: var(--sf-dark); background: #F7FBFF; }
+  .tab-bar button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panels { flex: 1; overflow-y: auto; overflow-x: hidden; }
+  .tab-panel { display: none; max-width: 1120px; margin: 0 auto; padding: 32px 24px; }
+  .tab-panel.active { display: block; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--sf-blue);
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--sf-dark);
+    margin-bottom: 20px;
+  }
+  h2 .sub {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .card-header h3 { font-size: 16px; font-weight: 700; color: var(--sf-dark); }
+  .card-header .schema-tag {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: #EBF8FF;
+    color: var(--accent);
+  }
+  .card p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  table.data th {
+    text-align: left;
+    padding: 6px 8px;
+    background: var(--code-bg);
+    color: var(--sf-dark);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--border);
+  }
+  table.data td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  table.data tr:last-child td { border-bottom: none; }
+
+  code {
+    background: var(--code-bg);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    color: var(--sf-navy);
+  }
+
+  pre {
+    background: var(--sf-dark);
+    color: #E2E8F0;
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    margin: 10px 0;
+  }
+  pre .kw { color: #7DD3FC; }
+  pre .fn { color: #A78BFA; }
+  pre .str { color: #86EFAC; }
+  pre .cmt { color: #64748B; }
+  pre .num { color: #FCD34D; }
+
+  .concept {
+    background: #F7FBFF;
+    border: 1px solid #D0E4F7;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .concept-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .concept p { color: var(--text); margin-bottom: 8px; }
+  .concept p:last-child { margin-bottom: 0; }
+
+  .note {
+    display: block;
+    padding: 14px 20px;
+    border-radius: 8px;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .note.info { background: #F7FBFF; border-left: 3px solid var(--accent); color: var(--sf-navy); }
+  .note.governance { background: #F7FBFF; border-left: 3px solid var(--sf-dark); color: var(--sf-navy); }
+  .note strong { font-weight: 700; }
+
+  .sql-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 0;
+  }
+  .sql-block h4 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 32px 0; }
+
+  .diagram {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 24px;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+  .diagram-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 16px 0; }
+
+  .data-feed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px;
+    min-width: 120px;
+  }
+  .data-feed-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+  }
+  .data-feed-label { font-size: 11px; font-weight: 700; color: var(--sf-dark); text-align: center; }
+  .data-feed-sub { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.3; }
+
+  .nl-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    margin: 16px 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .nl-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+  .nl-question {
+    padding: 16px 24px;
+    background: linear-gradient(135deg, var(--sf-dark), var(--sf-navy));
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .nl-question .q-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(41,181,232,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .nl-answer {
+    padding: 20px 24px;
+  }
+  .nl-answer .answer-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .nl-answer p { font-size: 13px; color: var(--text); line-height: 1.7; margin-bottom: 8px; }
+  .nl-answer .data-used {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .nl-answer .data-used span {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'SF Mono', Consolas, monospace;
+  }
+
+  .challenge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .challenge-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 18px;
+  }
+  .challenge-item h4 { font-size: 14px; font-weight: 700; color: var(--sf-dark); margin-bottom: 4px; }
+  .challenge-item p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .level-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 24px 0; }
+  .level-card {
+    padding: 24px;
+    text-align: center;
+    border: 2px solid;
+    position: relative;
+  }
+  .level-card:first-child { border-radius: 12px 0 0 12px; }
+  .level-card:last-child { border-radius: 0 12px 12px 0; }
+  .level-card:not(:last-child)::after {
+    content: '\25B6';
+    position: absolute;
+    right: -10px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    z-index: 2;
+    background: var(--bg);
+    width: 20px;
+    text-align: center;
+  }
+  .level-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .level-card h3 { font-size: 15px; font-weight: 700; color: var(--sf-dark); margin-bottom: 6px; }
+  .level-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .level-card .level-example {
+    margin-top: 10px;
+    font-size: 12px;
+    font-style: italic;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .scenario-cards { display: grid; grid-template-columns: 1fr; gap: 28px; margin: 24px 0; }
+  .scenario-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .scenario-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  .scenario-header {
+    padding: 16px 24px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .scenario-header .scenario-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .scenario-header .scenario-level {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.2);
+  }
+  .scenario-body { padding: 24px; }
+  .scenario-body .question {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--sf-dark);
+    line-height: 1.5;
+    margin-bottom: 18px;
+    font-style: italic;
+  }
+  .scenario-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .scenario-detail-col h4 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .scenario-detail-col p { font-size: 13px; color: var(--text); line-height: 1.7; }
+  .scenario-tables {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .scenario-tables span {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: 'SF Mono', Consolas, monospace;
+  }
+  .scenario-sql {
+    margin-top: 16px;
+    background: var(--sf-dark);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: #E2E8F0;
+    font-family: 'SF Mono', Consolas, monospace;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0;
+    margin: 24px 0 40px;
+    position: relative;
+  }
+  .pipe-step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 24px 20px;
+    text-align: center;
+    position: relative;
+    transition: box-shadow 0.2s;
+  }
+  .pipe-step:first-child { border-radius: 12px 0 0 12px; }
+  .pipe-step:last-child { border-radius: 0 12px 12px 0; }
+  .pipe-step:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.06); z-index: 1; }
+  .pipe-step:not(:last-child)::after {
+    content: '\2192';
+    position: absolute;
+    right: -12px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    color: var(--sf-blue);
+    z-index: 2;
+    background: var(--bg);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .pipe-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--sf-blue), var(--accent));
+    color: white;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .pipe-step h3 { font-size: 14px; font-weight: 700; color: var(--sf-dark); margin-bottom: 4px; }
+  .pipe-step p { font-size: 12px; color: var(--muted); }
+
+  .coco-block {
+    background: #1a1a2e;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #E2E8F0;
+    overflow-x: auto;
+  }
+  .coco-block .prompt { color: #7DD3FC; }
+  .coco-block .user-input { color: #86EFAC; }
+  .coco-block .output { color: #94A3B8; }
+  .coco-block .success { color: #4ADE80; }
+  .coco-block .label { color: #A78BFA; font-weight: 600; }
+
+  .insight-row {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    align-items: start;
+  }
+  .insight-row:last-child { border-bottom: none; }
+  .insight-label { font-weight: 600; color: var(--sf-dark); font-size: 12px; }
+  .insight-val { color: var(--text); line-height: 1.5; }
+
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+  .tag.sap { background: #FFF7ED; color: #9A3412; border-color: #FED7AA; }
+  .tag.analytics { background: #F0FFF4; color: #276749; border-color: #C6F6D5; }
+  .tag.ml { background: #EDE9FE; color: #6D28D9; border-color: #DDD6FE; }
+  .tag.market { background: #EBF8FF; color: var(--accent); border-color: #BEE3F8; }
+  .tag.planning { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+
+
+
+  .link-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: box-shadow 0.2s;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .link-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+  .link-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+  .link-card h4 { font-size: 14px; font-weight: 700; color: var(--sf-dark); margin-bottom: 2px; }
+  .link-card p { font-size: 12px; color: var(--muted); margin: 0; }
+  .link-card code { font-size: 11px; }
+
+  .source-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin-right: 4px;
+  }
+  .source-badge.sap { background: #FFF7ED; color: #9A3412; }
+  .source-badge.marketplace { background: #EBF8FF; color: var(--accent); }
+  .source-badge.internal { background: #F0FFF4; color: #276749; }
+  .source-badge.ml-derived { background: #EDE9FE; color: #6D28D9; }
+
+  .nb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: linear-gradient(135deg, var(--sf-blue), var(--accent));
+    color: white;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+    margin: 4px 4px 4px 0;
+  }
+  .nb-link:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(41,181,232,0.3); }
+
+  .nb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 8px;
+    padding: 14px 18px;
+    background: #F0F7FF;
+    border: 1px solid #D0E4F7;
+    border-radius: 10px;
+  }
+  .nb-bar-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--sf-navy);
+    width: 100%;
+    margin-bottom: 2px;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 24px 20px;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .hero { padding: 20px; }
+    .hero h1 { font-size: 22px; }
+    .cards { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .tab-bar button { padding: 10px 16px; font-size: 12px; }
+    .level-cards { grid-template-columns: 1fr; }
+    .level-card { border-radius: 8px !important; margin-bottom: 8px; }
+    .level-card:not(:last-child)::after { display: none; }
+    .scenario-detail { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== HERO ========== -->
+<div class="hero">
+  <div class="badge">Cortex Code &middot; Semantic Views &middot; Cortex Analyst</div>
+  <h1>Workforce Planning on Snowflake</h1>
+  <p>A synthetic SAP HCM dataset modeled after Acme MedTech's workforce structure. Built with Cortex Code CLI and semantic views to show how natural language questions can unlock insight across 21 interconnected tables.</p>
+  <div class="hero-meta">
+    <div class="stat">
+      <div class="stat-val">21</div>
+      <div class="stat-label">Tables</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">1.3M+</div>
+      <div class="stat-label">Total Rows</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">12</div>
+      <div class="stat-label">Relationships</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">15</div>
+      <div class="stat-label">Locations</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">8</div>
+      <div class="stat-label">Divisions</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB BAR ========== -->
+<div class="tab-bar">
+  <button class="active" onclick="switchTab('overview', this)">Overview</button>
+  <button onclick="switchTab('data', this)">Explore the Data</button>
+  <button onclick="switchTab('questions', this)">Questions We'll Ask</button>
+  <button onclick="switchTab('build', this)">Building with Cortex Code</button>
+  <button onclick="switchTab('reference', this)">Reference</button>
+</div>
+
+<!-- ========== TAB PANELS ========== -->
+<div class="tab-panels">
+
+<!-- ===== TAB 1: OVERVIEW ===== -->
+<div id="tab-overview" class="tab-panel active">
+
+<div class="section-title">The Problem</div>
+<h2>Acme's Data Never Stops Growing
+  <span class="sub">Every new hire, new office, new division, and new data source changes the analytical surface. An HR analyst cannot be expected to know which of 21 tables and 200+ columns to query.</span>
+</h2>
+
+<div class="challenge-grid">
+  <div class="challenge-item" style="border-left-color: var(--accent);">
+    <h4>New Employees Over Time</h4>
+    <p>62,000 personnel records across 7 PA infotypes. Every hire, transfer, promotion adds time-sliced rows.</p>
+  </div>
+  <div class="challenge-item" style="border-left-color: var(--green);">
+    <h4>New Locations</h4>
+    <p>15 metro areas today. A new office means 72 new benchmark rows and a new cost index entry.</p>
+  </div>
+  <div class="challenge-item" style="border-left-color: var(--purple);">
+    <h4>New Divisions</h4>
+    <p>8 divisions currently. Each needs headcount plans, cost plans, requisitions, and org hierarchy integration.</p>
+  </div>
+  <div class="challenge-item" style="border-left-color: var(--orange);">
+    <h4>New Data Sources</h4>
+    <p>Market benchmarks, cost indexes, attrition scores &mdash; all added after the initial SAP extract via Snowflake Marketplace.</p>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Questions We Will Ask</div>
+<h2>Three Levels of Analysis
+  <span class="sub">The semantic view enables progressively complex questions. Each level activates more of the data model.</span>
+</h2>
+
+<div class="level-cards">
+  <div class="level-card" style="border-color: var(--accent); background: #F7FBFF;">
+    <div class="level-num" style="background: var(--accent);">1</div>
+    <h3>Fact-Based Queries</h3>
+    <p>Direct lookups, counts, and aggregations against SAP tables. Single-domain answers.</p>
+    <div class="level-example">"How many active employees in Cardiology?"</div>
+    <div style="margin-top:10px;font-size:10px;color:var(--accent);font-weight:600;">PA0000 &rarr; PA0001</div>
+  </div>
+  <div class="level-card" style="border-color: var(--purple); background: #FAFAFF;">
+    <div class="level-num" style="background: var(--purple);">2</div>
+    <h3>Comparative Analysis</h3>
+    <p>Cross-location, cross-market comparisons. Joins internal workforce data with external benchmarks.</p>
+    <div class="level-example">"Compare Fremont vs Dallas for relocating engineering."</div>
+    <div style="margin-top:10px;font-size:10px;color:var(--purple);font-weight:600;">PA0008 + MARKET_BENCHMARKS + LOCATION_COST_INDEX</div>
+  </div>
+  <div class="level-card" style="border-color: var(--orange); background: #FFFCF5;">
+    <div class="level-num" style="background: var(--orange);">3</div>
+    <h3>Driver &amp; Scenario Analysis</h3>
+    <p>Strategic drill-downs that identify root causes and model forward-looking scenarios across all data domains.</p>
+    <div class="level-example">"What drives our highest workforce costs?"</div>
+    <div style="margin-top:10px;font-size:10px;color:var(--orange);font-weight:600;">PA0008 + PA0001 + PA0014 + ATTRITION_RISK + MARKET_BENCHMARKS</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">How It Works</div>
+<h2>Question &rarr; Semantic View &rarr; Answer
+  <span class="sub">Six data source groups feed into one semantic view. Cortex Analyst reads it to route each question to the right tables and joins.</span>
+</h2>
+
+<div class="diagram">
+  <div class="diagram-title">Data Sources &rarr; Semantic View &rarr; Cortex Analyst</div>
+
+  <div style="display:flex;align-items:flex-start;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:24px;">
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--accent);">PA</div>
+      <div class="data-feed-label">SAP HCM PA</div>
+      <div class="data-feed-sub">7 infotypes<br>555K+ rows</div>
+    </div>
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--green);">OM</div>
+      <div class="data-feed-label">Org Management</div>
+      <div class="data-feed-sub">HRP1000/1001<br>67K rows</div>
+    </div>
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--purple);">RC</div>
+      <div class="data-feed-label">Recruiting</div>
+      <div class="data-feed-sub">Reqs, apps, budget<br>451K rows</div>
+    </div>
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--orange);">SK</div>
+      <div class="data-feed-label">Skills &amp; Training</div>
+      <div class="data-feed-sub">Quals, training<br>527K rows</div>
+    </div>
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--teal);">MK</div>
+      <div class="data-feed-label">Market Intel</div>
+      <div class="data-feed-sub"><span class="source-badge marketplace" style="font-size:8px;padding:1px 6px;">Marketplace</span><br>1,095 rows</div>
+    </div>
+    <div class="data-feed">
+      <div class="data-feed-icon" style="background:var(--red);">AR</div>
+      <div class="data-feed-label">Attrition Risk</div>
+      <div class="data-feed-sub"><span class="source-badge ml-derived" style="font-size:8px;padding:1px 6px;">ML-Derived</span><br>24K rows</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;font-size:24px;color:var(--sf-blue);margin:4px 0 4px;">&#9660; &#9660; &#9660;</div>
+
+  <div style="background:linear-gradient(135deg, var(--sf-dark), var(--sf-navy));color:white;border-radius:10px;padding:16px 24px;text-align:center;margin:0 auto 4px;max-width:700px;">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--sf-blue);margin-bottom:4px;">Snowflake Semantic View</div>
+    <div style="font-size:16px;font-weight:700;">WORKFORCE_PLANNING_SV</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;">21 tables &middot; 12 relationships &middot; 200+ columns &middot; 10 verified queries</div>
+  </div>
+
+  <div style="text-align:center;font-size:24px;color:var(--sf-blue);margin:4px 0 12px;">&#9660;</div>
+
+  <div style="background:linear-gradient(135deg, var(--accent), var(--sf-blue));color:white;border-radius:10px;padding:16px 24px;text-align:center;margin:0 auto;max-width:500px;">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.7);margin-bottom:4px;">Cortex Analyst &middot; Cortex Code CLI</div>
+    <div style="font-size:16px;font-weight:700;">Ask in Plain English</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:2px;">"Compare Fremont vs Dallas engineering costs" &rarr; SQL &rarr; Results</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Real Scenarios</div>
+<h2>Three Questions Acme Actually Needs to Answer
+  <span class="sub">Each scenario requires joining data across multiple domains that are constantly changing. The semantic view handles the complexity.</span>
+</h2>
+
+<div class="scenario-cards">
+
+  <div class="scenario-card">
+    <div class="scenario-header" style="background: linear-gradient(135deg, #0E4DA4, #2B8DD6);">
+      <span class="scenario-label">Scenario 1 &mdash; Workforce Relocation</span>
+      <span class="scenario-level">Marketplace Data</span>
+    </div>
+    <div class="scenario-body">
+      <div class="question">"What would happen if we moved our Fremont engineering workforce to Dallas?"</div>
+      <div class="scenario-detail">
+        <div class="scenario-detail-col">
+          <h4>What Cortex Analyst Does</h4>
+          <p>Joins PA0008 (compensation) + PA0001 (location/division) for current Fremont headcount. Then brings in <strong>Snowflake Marketplace</strong> data: MARKET_BENCHMARKS for Dallas median salaries by job family and level, LOCATION_COST_INDEX for the COL differential (Fremont 155 vs Dallas 105). Flags roles where Dallas market rates are tighter than expected &mdash; savings aren't as simple as COL alone suggests.</p>
+        </div>
+        <div class="scenario-detail-col">
+          <h4>Tables Activated</h4>
+          <div class="scenario-tables">
+            <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0000</span>
+            <span style="background:#E0F2FE;color:#0369A1;border:1px dashed #0369A1;">&#x2744; MARKET_BENCHMARKS</span>
+            <span style="background:#E0F2FE;color:#0369A1;border:1px dashed #0369A1;">&#x2744; LOCATION_COST_INDEX</span>
+          </div>
+          <p style="margin-top:12px;">Fremont COL index: 155. Dallas COL index: 105. That's a 32% cost reduction on paper &mdash; but the agent checks whether market salaries for senior engineering roles in Dallas actually support that savings.</p>
+        </div>
+      </div>
+      <div class="scenario-sql">
+        <span style="color:#64748B;">-- Natural language question to Cortex Analyst:</span><br>
+        <span style="color:#86EFAC;">"Compare the total compensation cost of our Fremont engineering team against Dallas market benchmarks. Include cost-of-living adjustment and flag any roles where Dallas market rate exceeds current Fremont salary."</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-header" style="background: linear-gradient(135deg, #6D28D9, #8B5CF6);">
+      <span class="scenario-label">Scenario 2 &mdash; Cost Driver Identification</span>
+      <span class="scenario-level">Multi-Dimensional</span>
+    </div>
+    <div class="scenario-body">
+      <div class="question">"What are the key drivers of workforce cost that we should be focusing on?"</div>
+      <div class="scenario-detail">
+        <div class="scenario-detail-col">
+          <h4>What Cortex Analyst Does</h4>
+          <p>Aggregates PA0008 salary data across PA0001 (location, division, job key) and PA0014 (recurring pay components). Layers in MARKET_BENCHMARKS to compute above/below-market ratios per segment. Surfaces the top cost-driving intersections: which divisions, in which cities, at which levels are costing the most &mdash; and whether that spend aligns with market reality.</p>
+        </div>
+        <div class="scenario-detail-col">
+          <h4>Tables Activated</h4>
+          <div class="scenario-tables">
+            <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0014</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0000</span>
+            <span style="background:#FFF5F5;color:#C53030;">ATTRITION_RISK</span>
+            <span style="background:#E0F2FE;color:#0369A1;border:1px dashed #0369A1;">&#x2744; MARKET_BENCHMARKS</span>
+          </div>
+          <p style="margin-top:12px;">This is the most complex query type: 6 tables, salary + benefits + attrition cost + market comparison in a single analytical pass.</p>
+        </div>
+      </div>
+      <div class="scenario-sql">
+        <span style="color:#64748B;">-- Natural language question to Cortex Analyst:</span><br>
+        <span style="color:#86EFAC;">"Show me total workforce cost by division and location, including salary, deductions, and hiring spend. Rank by highest cost and include the market benchmark comparison for each segment."</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-header" style="background: linear-gradient(135deg, #047857, #10B981);">
+      <span class="scenario-label">Scenario 3 &mdash; New Location Evaluation</span>
+      <span class="scenario-level">Forward-Looking</span>
+    </div>
+    <div class="scenario-body">
+      <div class="question">"If we were to open a new site in Denver, compare it to our current locations and give us ideas to optimize the workforce mix."</div>
+      <div class="scenario-detail">
+        <div class="scenario-detail-col">
+          <h4>What Cortex Analyst Does</h4>
+          <p>Pulls Denver rows from LOCATION_COST_INDEX and MARKET_BENCHMARKS, then compares against current Acme locations in PA0001. Overlays BPC_HEADCOUNT_PLAN targets to show planned vs actual staffing levels, and ATTRITION_RISK scores to flag roles that are both expensive and flight-risk. The result: a data-backed playbook for the optimal role mix at a new Denver site.</p>
+        </div>
+        <div class="scenario-detail-col">
+          <h4>Tables Activated</h4>
+          <div class="scenario-tables">
+            <span style="background:#E0F2FE;color:#0369A1;border:1px dashed #0369A1;">&#x2744; LOCATION_COST_INDEX</span>
+            <span style="background:#E0F2FE;color:#0369A1;border:1px dashed #0369A1;">&#x2744; MARKET_BENCHMARKS</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+            <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+            <span style="background:#FEF3C7;color:#92400E;">BPC_HEADCOUNT_PLAN</span>
+            <span style="background:#EDE9FE;color:#6D28D9;">ATTRITION_RISK</span>
+          </div>
+          <p style="margin-top:12px;"><strong>Zero-config extensibility:</strong> No YAML changes, no model retraining. Insert rows, ask questions. This is the key advantage of the semantic view architecture.</p>
+        </div>
+      </div>
+      <div class="scenario-sql">
+        <span style="color:#64748B;">-- Natural language question to Cortex Analyst:</span><br>
+        <span style="color:#86EFAC;">"Compare Denver's projected cost-of-living, talent density, and market salary benchmarks against our top 5 most expensive current locations. Which roles would benefit most from being based in Denver?"</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="note governance">
+  <strong>Key point:</strong> None of these scenarios require rebuilding the semantic view or retraining a model. New locations, new divisions, and new data sources are absorbed by adding rows or tables and updating the YAML metadata. The same natural-language interface keeps working.
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">The Pipeline</div>
+<h2>How We Built This</h2>
+
+<div class="pipeline">
+  <div class="pipe-step">
+    <div class="pipe-num" style="background:var(--accent);">1</div>
+    <h3>Synthetic Data</h3>
+    <p>21 SAP HCM tables across 15 locations and 8 divisions</p>
+  </div>
+  <div class="pipe-step">
+    <div class="pipe-num" style="background:var(--green);">2</div>
+    <h3>Snowflake Tables</h3>
+    <p>1.3M+ rows loaded with comments on every table and column</p>
+  </div>
+  <div class="pipe-step">
+    <div class="pipe-num" style="background:var(--purple);">3</div>
+    <h3>Semantic View</h3>
+    <p>YAML metadata: 21 tables, 12 relationships, 10 verified queries</p>
+  </div>
+  <div class="pipe-step">
+    <div class="pipe-num" style="background:var(--orange);">4</div>
+    <h3>Cortex Analyst</h3>
+    <p>LLM reads the semantic view to translate questions into SQL</p>
+  </div>
+  <div class="pipe-step">
+    <div class="pipe-num" style="background:var(--sf-dark);">5</div>
+    <h3>Cortex Code CLI</h3>
+    <p>Conversational interface for building and querying</p>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Snowflake Objects</div>
+<h2>Quick Links</h2>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--sf-dark);">SV</div>
+    <div>
+      <h4>Semantic View</h4>
+      <code>WORKFORCE_PLANNING.DEMO.WORKFORCE_PLANNING_SV</code>
+    </div>
+  </a>
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--accent);">DB</div>
+    <div>
+      <h4>Database &amp; Schema</h4>
+      <code>WORKFORCE_PLANNING.DEMO</code> &mdash; 21 tables
+    </div>
+  </a>
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--green);">WH</div>
+    <div>
+      <h4>Warehouse</h4>
+      <code>WORKFORCE_PLANNING_WH</code>
+    </div>
+  </a>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--purple);">YM</div>
+    <div>
+      <h4>YAML Stage</h4>
+      <code>@WORKFORCE_PLANNING.DEMO.SEMANTIC_VIEW_STAGE/v2/</code>
+    </div>
+  </div>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--red);">ML</div>
+    <div>
+      <h4>TOP_INSIGHTS Model</h4>
+      <code>WORKFORCE_PLANNING.DEMO.WFP_INSIGHTS</code>
+    </div>
+  </div>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--orange);">NB</div>
+    <div>
+      <h4>Demo Scripts</h4>
+      <p>scripts/02_generate_data.py &middot; scripts/03_deploy_semantic_view.py</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Synthetic data &middot; WORKFORCE_PLANNING.DEMO &middot; Snowflake &middot; April 2026</div>
+</div>
+
+<!-- ===== TAB 2: EXPLORE THE DATA ===== -->
+<div id="tab-data" class="tab-panel">
+
+<div class="section-title">The Dataset</div>
+<h2>21 Tables Across 6 Domains
+  <span class="sub">Synthetic data modeled after a real SAP HCM deployment, enriched with external market intelligence, ML-derived risk scores, and planning targets. All native SAP field naming is preserved.</span>
+</h2>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; Semantic View</div>
+  <p>A <strong>semantic view</strong> is a metadata layer defined in YAML and stored as a first-class Snowflake object. It describes tables, columns, relationships, and verified example queries. <strong>Cortex Analyst</strong> reads this metadata to translate natural language into SQL &mdash; without it, the LLM would have to guess schema semantics from raw column names like <code>BTRTL</code> or <code>WERKS</code>.</p>
+  <p>Every table below is registered in the semantic view <code>WORKFORCE_PLANNING_SV</code>. The 12 declared relationships tell Cortex Analyst how to join across domains automatically.</p>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;">
+  <span class="source-badge sap">SAP HCM Extract</span> <span style="font-size:12px;color:var(--muted);padding-top:4px;">7 PA infotypes + 2 OM tables</span>
+  <span style="color:var(--border);padding-top:4px;">|</span>
+  <span class="source-badge analytics">Internal Modeling</span> <span style="font-size:12px;color:var(--muted);padding-top:4px;">Recruiting, planning, skills</span>
+  <span style="color:var(--border);padding-top:4px;">|</span>
+  <span class="source-badge marketplace">External / Marketplace</span> <span style="font-size:12px;color:var(--muted);padding-top:4px;">Market benchmarks, COL indexes</span>
+  <span style="color:var(--border);padding-top:4px;">|</span>
+  <span class="source-badge ml-derived">ML-Derived</span> <span style="font-size:12px;color:var(--muted);padding-top:4px;">Attrition risk scores</span>
+</div>
+
+<div class="section-title" style="margin-top:24px;">Core Employee Data <span class="source-badge sap" style="margin-left:8px;">SAP HCM</span></div>
+<h2>Personnel Administration (PA) Infotypes
+  <span class="sub">Seven infotype tables capture the full employee lifecycle. Each row is time-sliced with BEGDA/ENDDA boundaries. These are the core tables in any SAP HCM deployment.</span>
+</h2>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">00</div>
+      <h3>PA0000 &mdash; Actions</h3>
+      <span class="schema-tag">189,728 rows</span>
+    </div>
+    <p>Central fact table. Every hire, termination, transfer, and promotion creates a row. ~190K rows for 62K employees &mdash; each employee averages 3 actions over time.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Meaning</th><th>Sample Values</th></tr>
+      <tr><td><code>PERNR</code></td><td>Employee ID</td><td>10000001 &ndash; 10062000</td></tr>
+      <tr><td><code>MASSN</code></td><td>Action type</td><td>01=Hire, 02=Transfer, 04=Promotion, 10=Terminate</td></tr>
+      <tr><td><code>STAT2</code></td><td>Employment status</td><td>1=Active, 2=Withdrawn, 3=Retired</td></tr>
+      <tr><td><code>BEGDA / ENDDA</code></td><td>Validity period</td><td>2020-01-15 / 9999-12-31</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">01</div>
+      <h3>PA0001 &mdash; Org Assignment</h3>
+      <span class="schema-tag">62,000 rows</span>
+    </div>
+    <p>Where each employee sits: division, location, position, cost center. Joined in nearly every analytical query.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Meaning</th><th>Sample Values</th></tr>
+      <tr><td><code>WERKS</code></td><td>Location</td><td>MARL, MGRV, FREM, DALS</td></tr>
+      <tr><td><code>BTRTL</code></td><td>Division</td><td>Cardiology, Neuromodulation, MedSurg</td></tr>
+      <tr><td><code>KOSTL</code></td><td>Cost center</td><td>CC-CARD-001</td></tr>
+      <tr><td><code>PLANS</code></td><td>Position</td><td>50000001</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">08</div>
+      <h3>PA0008 &mdash; Basic Pay</h3>
+      <span class="schema-tag">62,000 rows</span>
+    </div>
+    <p>Compensation for every employee. Backbone of cost analysis, relocation scenarios, and market benchmark comparisons.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Meaning</th><th>Sample Values</th></tr>
+      <tr><td><code>ANSAL</code></td><td>Annual salary</td><td>$65,000 &ndash; $285,000</td></tr>
+      <tr><td><code>TRFAR</code></td><td>Pay scale area</td><td>MARL, FREM, DALS</td></tr>
+      <tr><td><code>TRFGB</code></td><td>Job family</td><td>Engineering, Regulatory Affairs</td></tr>
+      <tr><td><code>TRFST</code></td><td>Level</td><td>Junior, Senior, Director</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">14</div>
+      <h3>PA0014 &mdash; Recurring Deductions</h3>
+      <span class="schema-tag">55,879 rows</span>
+    </div>
+    <p>Benefits and deductions: 401k, health, life, dental. Essential for total-cost-of-employment analysis beyond salary alone.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Meaning</th><th>Sample Values</th></tr>
+      <tr><td><code>SUBTY</code></td><td>Deduction type</td><td>401K, HLTH, LIFE, DNTL</td></tr>
+      <tr><td><code>BETRG</code></td><td>Amount</td><td>$150 &ndash; $2,500/month</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">02</div>
+      <h3>PA0002 &mdash; Personal Data</h3>
+      <span class="schema-tag">62,000 rows</span>
+    </div>
+    <p>Demographics: name, DOB, gender, nationality. Used for diversity analysis and display names.</p>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">06</div>
+      <h3>PA0006 &mdash; Addresses</h3>
+      <span class="schema-tag">62,000 rows</span>
+    </div>
+    <p>Home addresses: city, state, zip, country. Geographic distribution vs office locations.</p>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EBF8FF;color:var(--accent);">41</div>
+      <h3>PA0041 &mdash; Date Specifications</h3>
+      <span class="schema-tag">62,000 rows</span>
+    </div>
+    <p>Key dates: original hire, seniority, contract end, probation. Critical for tenure and retention analysis.</p>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Organizational Structure <span class="source-badge sap" style="margin-left:8px;">SAP OM</span></div>
+<h2>Org Management &mdash; HRP1000 / HRP1001
+  <span class="sub">Positions, org units, and reporting lines. These tables define the organizational hierarchy.</span>
+</h2>
+
+<div class="two-col">
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#FEF3C7;color:#92400E;">OM</div>
+      <h3>HRP1000</h3>
+      <span class="schema-tag">2,529 rows</span>
+    </div>
+    <p>Object definitions: position titles, org unit names, job classifications. OTYPE distinguishes positions (S), org units (O), and jobs (C).</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>OTYPE</code></td><td>S=Position, O=Org Unit, C=Job</td></tr>
+      <tr><td><code>OBJID</code></td><td>50000001</td></tr>
+      <tr><td><code>SHORT_TEXT</code></td><td>Senior Software Engineer</td></tr>
+    </table>
+  </div>
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#FEF3C7;color:#92400E;">OM</div>
+      <h3>HRP1001</h3>
+      <span class="schema-tag">64,464 rows</span>
+    </div>
+    <p>Relationships between objects: person-to-position, position-to-org unit, position-to-job. RELAT codes define the relationship type.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>RELAT</code></td><td>008=Holder, 003=Belongs to, 007=Reports to</td></tr>
+      <tr><td><code>SCLAS/SOBID</code></td><td>Target object type and ID</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Recruiting Pipeline <span class="source-badge analytics" style="margin-left:8px;">Internal</span></div>
+<h2>Requisitions, Candidates &amp; Applications
+  <span class="sub">22,763 requisitions and 202,607 candidate applications with budget tracking per position.</span>
+</h2>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EDE9FE;color:#6D28D9;">RQ</div>
+      <h3>HRCM_REQUISITION</h3>
+      <span class="schema-tag">22,763 rows</span>
+    </div>
+    <p>Every open and filled position. 12 job families, 6 levels (Intern to Executive), location, salary range, and status. Connects to LOCATION_COST_INDEX for geographic cost analysis.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>JOB_FAMILY</code></td><td>Engineering, Regulatory Affairs, Quality, R&amp;D</td></tr>
+      <tr><td><code>JOB_LEVEL</code></td><td>Intern, Junior, Mid-Level, Senior, Director, Executive</td></tr>
+      <tr><td><code>STATUS</code></td><td>Open, Filled, Cancelled, On Hold</td></tr>
+      <tr><td><code>SALARY_RANGE</code></td><td>$55,000 &ndash; $320,000</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EDE9FE;color:#6D28D9;">CD</div>
+      <h3>HRCM_CANDIDATE + APPLICATION</h3>
+      <span class="schema-tag">405,214 rows combined</span>
+    </div>
+    <p>202K candidates with source channel, experience, education, and current salary. Each links to an application with screening/interview scores and salary offers.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>SOURCE_CHANNEL</code></td><td>LinkedIn, Referral, Career Site, Agency</td></tr>
+      <tr><td><code>APPLICATION_STATUS</code></td><td>Applied, Screening, Interview, Offered, Hired, Rejected</td></tr>
+      <tr><td><code>INTERVIEW_SCORE</code></td><td>1.0 &ndash; 5.0</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EDE9FE;color:#6D28D9;">BA</div>
+      <h3>REQ_BUDGET_ALLOCATION</h3>
+      <span class="schema-tag">22,763 rows</span>
+    </div>
+    <p>Budget tracking per requisition: approved amount, spent, remaining. 1:1 with HRCM_REQUISITION. Enables "cost per hire" and "budget utilization" analysis.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>APPROVED_BUDGET</code></td><td>$5,000 &ndash; $45,000</td></tr>
+      <tr><td><code>SPENT_AMOUNT</code></td><td>$0 &ndash; $42,000</td></tr>
+      <tr><td><code>REMAINING_BUDGET</code></td><td>Calculated: approved - spent</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Market Intelligence <span class="source-badge marketplace" style="margin-left:8px;">External / Marketplace</span></div>
+<h2>External Benchmarks &amp; Cost-of-Living Data
+  <span class="sub">These tables simulate data you'd source from the <strong>Snowflake Marketplace</strong> &mdash; third-party salary benchmarks and cost-of-living indexes. They're the key to location-based analysis and relocation scenarios.</span>
+</h2>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; Snowflake Marketplace</div>
+  <p>The <strong>Snowflake Marketplace</strong> lets you discover and access shared datasets from hundreds of providers &mdash; directly into your Snowflake account with no ETL, no copying, and no data movement. Salary benchmarks, cost-of-living indexes, and talent supply data are all available as live, governed shares.</p>
+  <p>In this demo, LOCATION_COST_INDEX and MARKET_BENCHMARKS are synthetic equivalents of the kind of data you'd subscribe to on the Marketplace. They join seamlessly with the SAP tables through the semantic view's declared relationships.</p>
+</div>
+
+<div class="two-col">
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#F0FFF4;color:#276749;">LC</div>
+      <h3>LOCATION_COST_INDEX</h3>
+      <span class="schema-tag">15 rows</span>
+    </div>
+    <p>One row per Acme metro. Small but powerful &mdash; this is the linchpin for every location comparison.</p>
+    <table class="data">
+      <tr><th>Metro</th><th>COL</th><th>Rent</th><th>Talent</th><th>QoL</th></tr>
+      <tr><td>Fremont, CA</td><td>155</td><td>165</td><td>90</td><td>72</td></tr>
+      <tr><td>Maple Grove, MN</td><td>108</td><td>100</td><td>75</td><td>88</td></tr>
+      <tr><td>Dallas, TX</td><td>105</td><td>98</td><td>78</td><td>76</td></tr>
+      <tr><td>Spencer, IN</td><td>85</td><td>72</td><td>42</td><td>82</td></tr>
+    </table>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px;">COL index: 100 = national average.</p>
+  </div>
+
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#F0FFF4;color:#276749;">MB</div>
+      <h3>MARKET_BENCHMARKS</h3>
+      <span class="schema-tag">1,080 rows</span>
+    </div>
+    <p>12 job families &times; 6 levels &times; 15 locations = 1,080 salary benchmarks. "Are we paying above or below market?" for any role in any city.</p>
+    <table class="data">
+      <tr><th>Job Family</th><th>Level</th><th>Location</th><th>Median</th><th>Demand/Supply</th></tr>
+      <tr><td>Engineering</td><td>Senior</td><td>Fremont</td><td>$185K</td><td>1.65</td></tr>
+      <tr><td>Engineering</td><td>Senior</td><td>Dallas</td><td>$158K</td><td>1.32</td></tr>
+      <tr><td>Regulatory</td><td>Director</td><td>Marlborough</td><td>$195K</td><td>1.88</td></tr>
+      <tr><td>Manufacturing</td><td>Mid-Level</td><td>Spencer</td><td>$72K</td><td>0.85</td></tr>
+    </table>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px;">Demand/Supply &gt; 1.0 = more openings than available candidates.</p>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Risk &amp; Skills <span class="source-badge ml-derived" style="margin-left:8px;">ML-Derived</span> <span class="source-badge analytics" style="margin-left:4px;">Internal</span></div>
+<h2>Attrition Risk, Qualifications &amp; Training</h2>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#FFF5F5;color:#C53030;">AR</div>
+      <h3>ATTRITION_RISK</h3>
+      <span class="schema-tag">24,226 rows</span>
+    </div>
+    <p>ML-generated risk scores for ~40% of employees: numeric score (0&ndash;100), category (High/Medium/Low), and contributing factors. Joins to PA0000 via PERNR for cross-domain analysis.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>RISK_SCORE</code></td><td>0 &ndash; 100</td></tr>
+      <tr><td><code>RISK_CATEGORY</code></td><td>High, Medium, Low</td></tr>
+      <tr><td><code>RISK_FACTORS</code></td><td>comp_below_market, tenure_short, no_promotion</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EDE9FE;color:#6D28D9;">QA</div>
+      <h3>HCM_QUALIFICATIONS</h3>
+      <span class="schema-tag">30 rows</span>
+    </div>
+    <p>Qualification catalog: 30 certification and skill types across technical, regulatory, and management domains.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>QUALIFICATION_NAME</code></td><td>Six Sigma Black Belt, FDA Regulatory, PMP</td></tr>
+      <tr><td><code>CATEGORY</code></td><td>Technical, Regulatory, Management</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#EDE9FE;color:#6D28D9;">EQ</div>
+      <h3>HCM_EMPLOYEE_QUALS + TRAINING</h3>
+      <span class="schema-tag">527K+ rows combined</span>
+    </div>
+    <p>309K employee-to-qualification assignments and 218K training records with completion status, cost, and hours. Enables "skills gap" and "training ROI" analysis.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>PROFICIENCY</code></td><td>Beginner, Intermediate, Expert</td></tr>
+      <tr><td><code>TRAINING_STATUS</code></td><td>Completed, In Progress, Registered</td></tr>
+      <tr><td><code>TRAINING_COST</code></td><td>$200 &ndash; $12,000</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Workforce Planning <span class="source-badge planning" style="margin-left:8px;">BPC</span></div>
+<h2>Headcount &amp; Cost Plans
+  <span class="sub">Quarterly targets from SAP BPC (Business Planning and Consolidation) for plan-vs-actual comparisons.</span>
+</h2>
+
+<div class="two-col">
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#FEF3C7;color:#92400E;">HC</div>
+      <h3>BPC_HEADCOUNT_PLAN</h3>
+      <span class="schema-tag">200 rows</span>
+    </div>
+    <p>Quarterly headcount targets by division. 8 divisions &times; 25 quarters = 200 rows. The ground truth for "are we hiring to plan?"</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>DIVISION</code></td><td>Cardiology, MedSurg, Corporate</td></tr>
+      <tr><td><code>QUARTER</code></td><td>2024-Q1 through 2030-Q1</td></tr>
+      <tr><td><code>PLANNED_HEADCOUNT</code></td><td>750 &ndash; 2,200</td></tr>
+    </table>
+  </div>
+  <div class="card" style="margin:0;">
+    <div class="card-header">
+      <div class="card-icon" style="background:#FEF3C7;color:#92400E;">CP</div>
+      <h3>BPC_COST_PLAN</h3>
+      <span class="schema-tag">200 rows</span>
+    </div>
+    <p>Quarterly cost targets by division. 1:1 with headcount plan via PLAN_ID. Enables "budget vs actual" variance analysis.</p>
+    <table class="data">
+      <tr><th>Field</th><th>Sample Values</th></tr>
+      <tr><td><code>PLANNED_SALARY_COST</code></td><td>$8M &ndash; $45M</td></tr>
+      <tr><td><code>PLANNED_BENEFITS_COST</code></td><td>$1.5M &ndash; $9M</td></tr>
+      <tr><td><code>PLANNED_TRAINING_BUDGET</code></td><td>$200K &ndash; $1.2M</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">How Tables Connect</div>
+<h2>12 Declared Relationships
+  <span class="sub">All relationships are declared in the semantic view YAML. Cortex Analyst uses them to automatically join the right tables when answering questions.</span>
+</h2>
+
+<div class="diagram">
+  <div class="diagram-title">Simplified Relationship Map</div>
+  <div style="text-align:center;padding:20px 0;">
+    <div style="display:inline-grid;grid-template-columns:auto auto auto auto auto;gap:8px 16px;align-items:center;font-size:12px;">
+      <div style="padding:8px 14px;background:var(--sf-dark);color:white;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">PA0000</div>
+      <div style="color:var(--sf-blue);">&mdash; PERNR &rarr;</div>
+      <div style="padding:8px 14px;background:#EBF8FF;border:1px solid #BEE3F8;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">PA0001, PA0002, PA0006, PA0008, PA0041</div>
+      <div></div>
+      <div></div>
+
+      <div style="padding:8px 14px;background:var(--sf-dark);color:white;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">PA0000</div>
+      <div style="color:var(--sf-blue);">&mdash; PERNR &rarr;</div>
+      <div style="padding:8px 14px;background:#FFF5F5;border:1px solid #FED7D7;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">ATTRITION_RISK</div>
+      <div></div>
+      <div></div>
+
+      <div style="padding:8px 14px;background:#EDE9FE;border:1px solid #DDD6FE;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">HRCM_APPLICATION</div>
+      <div style="color:var(--sf-blue);">&mdash; REQ_ID &rarr;</div>
+      <div style="padding:8px 14px;background:#EDE9FE;border:1px solid #DDD6FE;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">HRCM_REQUISITION</div>
+      <div style="color:var(--sf-blue);">&mdash; LOC &rarr;</div>
+      <div style="padding:8px 14px;background:#F0FFF4;border:1px solid #C6F6D5;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">LOCATION_COST_INDEX</div>
+
+      <div style="padding:8px 14px;background:#F0FFF4;border:1px solid #C6F6D5;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">MARKET_BENCHMARKS</div>
+      <div style="color:var(--sf-blue);">&mdash; LOC &rarr;</div>
+      <div style="padding:8px 14px;background:#F0FFF4;border:1px solid #C6F6D5;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">LOCATION_COST_INDEX</div>
+      <div></div>
+      <div></div>
+
+      <div style="padding:8px 14px;background:#EDE9FE;border:1px solid #DDD6FE;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">HCM_EMPLOYEE_QUALS</div>
+      <div style="color:var(--sf-blue);">&mdash; QUAL_ID &rarr;</div>
+      <div style="padding:8px 14px;background:#EDE9FE;border:1px solid #DDD6FE;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">HCM_QUALIFICATIONS</div>
+      <div></div>
+      <div></div>
+
+      <div style="padding:8px 14px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:6px;font-weight:700;font-family:'SF Mono',monospace;font-size:11px;">BPC_HEADCOUNT_PLAN</div>
+      <div style="color:var(--sf-blue);">&mdash; PLAN_ID &rarr;</div>
+      <div style="padding:8px 14px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:6px;font-weight:600;font-family:'SF Mono',monospace;font-size:11px;">BPC_COST_PLAN</div>
+      <div></div>
+      <div></div>
+    </div>
+  </div>
+</div>
+
+<div class="note governance">
+  <strong>Governance:</strong> All 12 relationships are declared in the semantic view YAML &mdash; not inferred at query time. This means Cortex Analyst always uses the correct join paths, and you can audit exactly which relationships are available.
+</div>
+
+<div class="footer">Synthetic data &middot; WORKFORCE_PLANNING.DEMO &middot; Snowflake &middot; April 2026</div>
+</div>
+
+<!-- ===== TAB 3: QUESTIONS WE'LL ASK ===== -->
+<div id="tab-questions" class="tab-panel">
+
+<div class="section-title">What We'll Explore</div>
+<h2>Questions We'll Ask This Dataset
+  <span class="sub">These are the natural language questions we'll run during the demo. Each one shows what Cortex Analyst does under the hood &mdash; which tables it joins, what filters it applies, and why the semantic view makes this possible.</span>
+</h2>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; Cortex Analyst</div>
+  <p><strong>Cortex Analyst</strong> is Snowflake's LLM-powered text-to-SQL engine. Given a natural language question and a semantic view, it generates SQL, executes it, and returns results. It doesn't hallucinate table names or guess join paths &mdash; it reads the semantic view's declared relationships, column descriptions, and verified queries to produce accurate SQL.</p>
+  <p>The verified queries (VQRs) embedded in the semantic view act as few-shot examples. For complex SAP joins where column names like <code>BTRTL</code> and <code>WERKS</code> are opaque, these examples dramatically improve accuracy.</p>
+</div>
+
+<div class="section-title" style="margin-top:24px;">Level 1 &mdash; Fact-Based Lookups</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Direct counts and aggregations. One or two tables. The kind of question anyone might ask first.</p>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"How many active employees are there by division?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Joins PA0000 (filtering STAT2='1' for active) with PA0001 (for division via BTRTL). Counts distinct PERNR per division. Returns 8 rows with headcounts ranging from ~5,800 to ~9,200.</p>
+    <div class="data-used">
+      <span style="background:#EBF8FF;color:var(--accent);">PA0000</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"Which locations have the highest cost of living?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Single-table query against LOCATION_COST_INDEX, sorted by COL_INDEX descending. Fremont (155), Natick (145), Marlborough (138.5) top the list. Spencer (85) is the most affordable.</p>
+    <div class="data-used">
+      <span style="background:#F0FFF4;color:#276749;">LOCATION_COST_INDEX</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"How many open requisitions by department and status?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Groups HRCM_REQUISITION by DEPARTMENT and STATUS. Shows pipeline distribution &mdash; how many positions are Open vs Filled vs On Hold per department.</p>
+    <div class="data-used">
+      <span style="background:#EDE9FE;color:#6D28D9;">HRCM_REQUISITION</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Level 2 &mdash; Comparative Analysis</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Cross-location, cross-market comparisons that join internal workforce data with external benchmarks. This is where the semantic view's relationships start to shine.</p>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"Compare the average salary in Fremont vs Dallas for engineering roles, and show how each compares to market benchmarks."</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>4-table join: PA0008 for actual salaries, PA0001 for location filtering, MARKET_BENCHMARKS for median by job family/level, LOCATION_COST_INDEX for COL adjustment. Fremont engineering salaries are ~17% higher than Dallas, but COL-adjusted the gap narrows to ~8%.</p>
+    <div class="data-used">
+      <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+      <span style="background:#F0FFF4;color:#276749;">MARKET_BENCHMARKS</span>
+      <span style="background:#F0FFF4;color:#276749;">LOCATION_COST_INDEX</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"What is the market salary benchmark vs actual for each job family?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Aggregates PA0008 actual salaries by job family, joins MARKET_BENCHMARKS for median. Shows percentage difference &mdash; positive means overpaying, negative means below market (retention risk).</p>
+    <div class="data-used">
+      <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+      <span style="background:#F0FFF4;color:#276749;">MARKET_BENCHMARKS</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"Which employees have the highest attrition risk, and what are they earning compared to market?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Joins ATTRITION_RISK with PA0002 (names), PA0001 (division/location), PA0008 (salary), MARKET_BENCHMARKS (comparison). Surfaces high-risk employees who are also underpaid &mdash; the most actionable retention targets.</p>
+    <div class="data-used">
+      <span style="background:#FFF5F5;color:#C53030;">ATTRITION_RISK</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0002</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+      <span style="background:#F0FFF4;color:#276749;">MARKET_BENCHMARKS</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Level 3 &mdash; Strategic Analysis</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Multi-domain questions that segment the workforce across several dimensions. These activate the most tables and joins.</p>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"Show me total workforce cost by division and location, including salary, deductions, and hiring spend. Rank by highest cost with market benchmark comparisons."</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Aggregates PA0008 (salary) + PA0014 (deductions/benefits) + REQ_BUDGET_ALLOCATION (hiring spend) by PA0001 division and location. Joins MARKET_BENCHMARKS for context. Returns a ranked view of total cost by segment with market justification.</p>
+    <div class="data-used">
+      <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0014</span>
+      <span style="background:#EDE9FE;color:#6D28D9;">REQ_BUDGET_ALLOCATION</span>
+      <span style="background:#F0FFF4;color:#276749;">MARKET_BENCHMARKS</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"What is the headcount plan vs actual by division and quarter? Where are we over or under target?"</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>Joins BPC_HEADCOUNT_PLAN (200 quarterly targets) with actual headcount from PA0000+PA0001. Shows planned vs actual by division and quarter, with delta. Identifies under-hiring (pipeline problem) or over-hiring (budget risk).</p>
+    <div class="data-used">
+      <span style="background:#FEF3C7;color:#92400E;">BPC_HEADCOUNT_PLAN</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0000</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+    </div>
+  </div>
+</div>
+
+<div class="nl-card">
+  <div class="nl-question">
+    <div class="q-icon">Q</div>
+    <div>"Compare the total compensation cost of our Fremont engineering team against Dallas market benchmarks. Include COL adjustment and flag roles where Dallas market rate exceeds current Fremont salary."</div>
+  </div>
+  <div class="nl-answer">
+    <div class="answer-label">Under the Hood</div>
+    <p>The relocation scenario. Joins PA0008 + PA0001 for current Fremont headcount and comp, then compares against Dallas rows in MARKET_BENCHMARKS and LOCATION_COST_INDEX. Fremont COL is 155 vs Dallas at 105, but senior engineering roles in Dallas have tightened &mdash; savings aren't as straightforward as COL alone suggests.</p>
+    <div class="data-used">
+      <span style="background:#EBF8FF;color:var(--accent);">PA0008</span>
+      <span style="background:#EBF8FF;color:var(--accent);">PA0001</span>
+      <span style="background:#F0FFF4;color:#276749;">LOCATION_COST_INDEX</span>
+      <span style="background:#F0FFF4;color:#276749;">MARKET_BENCHMARKS</span>
+      <span style="background:#EDE9FE;color:#6D28D9;">HRCM_REQUISITION</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">What Makes This Work</div>
+
+<div class="concept">
+  <div class="concept-label">Zero-Config Extensibility</div>
+  <p>Adding a new location (e.g., Austin) only requires inserting 1 row into LOCATION_COST_INDEX and 72 rows into MARKET_BENCHMARKS. Every existing question &mdash; including the nine above &mdash; instantly works for the new location. No YAML changes, no model rebuild, no redeployment.</p>
+  <p>The same applies to new divisions, new job families, or new employees. The semantic view describes the <em>structure</em>, not the data. As long as new data follows the existing schema, it's queryable immediately.</p>
+</div>
+
+<div class="footer">Synthetic data &middot; WORKFORCE_PLANNING.DEMO &middot; Snowflake &middot; April 2026</div>
+</div>
+
+<!-- ===== TAB 4: BUILDING WITH CORTEX CODE ===== -->
+<div id="tab-build" class="tab-panel">
+
+<div class="section-title">The Developer Experience</div>
+<h2>Building with Cortex Code CLI
+  <span class="sub">Cortex Code (CoCo) is Snowflake's AI-powered CLI. Instead of manually writing YAML, you have a conversation &mdash; and CoCo builds the semantic model for you.</span>
+</h2>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; Cortex Code CLI</div>
+  <p><strong>Cortex Code</strong> is a conversational development environment for Snowflake. It can explore databases, write SQL, create semantic views, and run Cortex Analyst queries &mdash; all through natural language. For this demo, we used CoCo to: (1) add metadata comments to all 21 tables, (2) generate the semantic view YAML with FastGen, (3) add verified queries, and (4) iteratively refine the model.</p>
+  <p>CoCo is not just a chatbot &mdash; it has tool access to your Snowflake account and executes real DDL, DML, and API calls on your behalf.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; FastGen</div>
+  <p><strong>FastGen</strong> is the auto-generation engine that creates a semantic model YAML from table metadata. It reads <code>COMMENT ON TABLE</code> and <code>COMMENT ON COLUMN</code> to populate descriptions, infers column types (dimensions, measures, time), and suggests relationships based on foreign key patterns. The output is a complete YAML file that can be deployed as a semantic view.</p>
+  <p>FastGen produced 33,422 bytes of YAML for this demo &mdash; covering 21 tables, 200+ columns, and 12 relationships &mdash; in under 30 seconds.</p>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Step 1 &mdash; Describe Your Tables</div>
+<h2>Add Metadata to Tables and Columns</h2>
+
+<div class="coco-block">
+<span class="prompt">coco &gt;</span> <span class="user-input">Add comments to all tables in WORKFORCE_PLANNING.DEMO that explain each infotype and translate the SAP field names into readable descriptions.</span><br><br>
+<span class="output">I'll add COMMENT ON TABLE and COMMENT ON COLUMN statements for all 21 tables</span><br>
+<span class="output">and 200+ columns...</span><br><br>
+<span class="success">&#10003; Added comments to 21 tables and 200+ columns</span>
+</div>
+
+<div class="note info">
+  <strong>Why this matters:</strong> FastGen reads COMMENT metadata to auto-populate descriptions in the YAML. Better comments = better semantic model = better natural language understanding.
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Step 2 &mdash; Generate the Semantic Model</div>
+<h2>FastGen + Cortex Code Refinement</h2>
+
+<div class="coco-block">
+<span class="prompt">coco &gt;</span> <span class="user-input">Create a semantic view for all 21 tables in WORKFORCE_PLANNING.DEMO. Include relationships between the PA tables joined on PERNR, and connect requisitions to location cost indexes.</span><br><br>
+<span class="output">I'll use FastGen to auto-generate the base YAML from your table metadata,</span><br>
+<span class="output">then add the relationships you described.</span><br><br>
+<span class="label">FastGen output:</span> <span class="output">33,422 bytes of YAML generated</span><br>
+<span class="label">Tables:</span> <span class="output">21 tables, 200+ columns with descriptions from COMMENT metadata</span><br>
+<span class="label">Relationships:</span> <span class="output">12 declared joins</span><br><br>
+<span class="success">&#10003; Semantic view WORKFORCE_PLANNING_SV created and validated</span>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Step 3 &mdash; Add Verified Queries</div>
+<h2>Pre-Validated Question-SQL Pairs</h2>
+
+<div class="concept">
+  <div class="concept-label">Snowflake Concept &mdash; Verified Queries (VQRs)</div>
+  <p><strong>Verified queries</strong> are pre-validated question-SQL pairs embedded in the semantic view YAML. They serve two purposes: (1) as <strong>few-shot examples</strong> that teach Cortex Analyst the correct join patterns for your schema, and (2) as <strong>regression tests</strong> that ensure model accuracy doesn't degrade when you modify the YAML.</p>
+  <p>For SAP schemas where column names like <code>BTRTL</code>, <code>WERKS</code>, and <code>MASSN</code> are opaque to an LLM, VQRs are the single most impactful accuracy improvement.</p>
+</div>
+
+<div class="coco-block">
+<span class="prompt">coco &gt;</span> <span class="user-input">Add verified queries to the semantic view. Include questions about headcount by division, salary by location, cost of living, market benchmarks, recruiting pipeline, attrition risk, and budget tracking.</span><br><br>
+<span class="output">Adding 10 verified queries with exact SQL for each...</span><br><br>
+<span class="label">VQR 1:</span> <span class="output">"How many active employees by division?" &rarr; PA0000 JOIN PA0001</span><br>
+<span class="label">VQR 2:</span> <span class="output">"Average salary by personnel area?" &rarr; PA0008 JOIN PA0001</span><br>
+<span class="label">VQR 6:</span> <span class="output">"Market salary benchmark vs actual?" &rarr; MARKET_BENCHMARKS JOIN PA0008</span><br>
+<span class="label">...</span><br><br>
+<span class="success">&#10003; 10 verified queries added and validated</span>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Step 4 &mdash; Start Asking Questions</div>
+<h2>Natural Language &rarr; SQL &rarr; Results</h2>
+
+<div class="coco-block">
+<span class="prompt">coco &gt;</span> <span class="user-input">Using the WORKFORCE_PLANNING_SV semantic view, what is the average salary by division for employees in Maple Grove?</span><br><br>
+<span class="label">Cortex Analyst</span> <span class="output">generated SQL:</span><br>
+<span style="color:#7DD3FC;">SELECT</span> pa1.BTRTL <span style="color:#7DD3FC;">AS</span> DIVISION, <span style="color:#A78BFA;">ROUND</span>(<span style="color:#A78BFA;">AVG</span>(pa8.ANSAL), 0) <span style="color:#7DD3FC;">AS</span> AVG_SALARY<br>
+<span style="color:#7DD3FC;">FROM</span> PA0000 pa0<br>
+<span style="color:#7DD3FC;">JOIN</span> PA0001 pa1 <span style="color:#7DD3FC;">ON</span> pa0.PERNR = pa1.PERNR<br>
+<span style="color:#7DD3FC;">JOIN</span> PA0008 pa8 <span style="color:#7DD3FC;">ON</span> pa0.PERNR = pa8.PERNR<br>
+<span style="color:#7DD3FC;">WHERE</span> pa0.STAT2 = <span style="color:#86EFAC;">'1'</span> <span style="color:#64748B;">AND</span> pa1.WERKS = <span style="color:#86EFAC;">'MGRV'</span><br>
+<span style="color:#7DD3FC;">GROUP BY</span> pa1.BTRTL <span style="color:#7DD3FC;">ORDER BY</span> AVG_SALARY <span style="color:#7DD3FC;">DESC</span><br><br>
+<span class="output">| DIVISION               | AVG_SALARY |</span><br>
+<span class="output">|------------------------|------------|</span><br>
+<span class="output">| Interventional Cardio  | $142,850   |</span><br>
+<span class="output">| Neuromodulation        | $138,200   |</span><br>
+<span class="output">| Cardiology             | $135,600   |</span><br>
+<span class="output">| Rhythm Management      | $131,900   |</span><br>
+<span class="output">| ...</span>
+</div>
+
+<div class="concept">
+  <div class="concept-label">What just happened</div>
+  <p>The user typed a plain English question. Cortex Analyst read the semantic view, understood that "division" maps to <code>PA0001.BTRTL</code>, "salary" maps to <code>PA0008.ANSAL</code>, and "Maple Grove" maps to <code>WERKS = 'MGRV'</code>. It generated a 3-table join, executed it, and returned results &mdash; all from a single natural language prompt.</p>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Under the Hood</div>
+<h2>What the YAML Looks Like</h2>
+
+<div class="sql-block">
+  <h4>Semantic model YAML (excerpt)</h4>
+<pre><span class="cmt"># Auto-generated by FastGen, refined by Cortex Code</span>
+<span class="kw">name:</span> <span class="str">WORKFORCE_PLANNING_SV</span>
+<span class="kw">tables:</span>
+  - <span class="kw">name:</span> <span class="str">PA0000</span>
+    <span class="kw">description:</span> <span class="str">SAP HCM Infotype 0000 - Employment action history</span>
+    <span class="kw">columns:</span>
+      - <span class="kw">name:</span> <span class="str">PERNR</span>
+        <span class="kw">description:</span> <span class="str">Personnel Number - unique employee identifier</span>
+      - <span class="kw">name:</span> <span class="str">MASSN</span>
+        <span class="kw">description:</span> <span class="str">Action Type. 01=Hire, 02=Transfer, 04=Promotion</span>
+
+<span class="kw">relationships:</span>
+  - <span class="kw">name:</span> <span class="str">pa0000_to_pa0001</span>
+    <span class="kw">left_table:</span> <span class="str">PA0000</span>
+    <span class="kw">right_table:</span> <span class="str">PA0001</span>
+    <span class="kw">relationship_type:</span> <span class="str">many_to_one</span>
+    <span class="kw">join_expression:</span> <span class="str">PA0000.PERNR = PA0001.PERNR</span>
+
+<span class="kw">verified_queries:</span>
+  - <span class="kw">question:</span> <span class="str">How many active employees are there by division?</span>
+    <span class="kw">sql:</span> <span class="str">SELECT pa1.BTRTL AS DIVISION, COUNT(DISTINCT pa0.PERNR)...</span></pre>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">Snowflake Objects</div>
+<h2>Everything We Built</h2>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--sf-dark);">SV</div>
+    <div>
+      <h4>Semantic View</h4>
+      <code>WORKFORCE_PLANNING.DEMO.WORKFORCE_PLANNING_SV</code>
+    </div>
+  </a>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--purple);">YM</div>
+    <div>
+      <h4>YAML on Stage</h4>
+      <code>@WORKFORCE_PLANNING.DEMO.SEMANTIC_VIEW_STAGE/v2/</code>
+    </div>
+  </div>
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--accent);">DB</div>
+    <div>
+      <h4>Database</h4>
+      <code>WORKFORCE_PLANNING.DEMO</code> &mdash; 21 tables
+    </div>
+  </a>
+  <a class="link-card" href="https://app.snowflake.com/" target="_blank">
+    <div class="link-icon" style="background:var(--green);">WH</div>
+    <div>
+      <h4>Warehouse</h4>
+      <code>WORKFORCE_PLANNING_WH</code>
+    </div>
+  </a>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--red);">ML</div>
+    <div>
+      <h4>TOP_INSIGHTS Model</h4>
+      <code>WORKFORCE_PLANNING.DEMO.WFP_INSIGHTS</code>
+    </div>
+  </div>
+  <div class="link-card">
+    <div class="link-icon" style="background:var(--orange);">NB</div>
+    <div>
+      <h4>Demo Scripts</h4>
+      <p>scripts/02_generate_data.py &middot; scripts/03_deploy_semantic_view.py</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Synthetic data &middot; WORKFORCE_PLANNING.DEMO &middot; Snowflake &middot; April 2026</div>
+</div>
+
+<!-- ===== TAB 5: REFERENCE ===== -->
+<div id="tab-reference" class="tab-panel">
+
+<div class="section-title">Reference</div>
+<h2>Complete Table Inventory</h2>
+
+<div style="overflow-x:auto;">
+<table class="data" style="margin-bottom: 24px;">
+  <tr><th>Table</th><th>Source</th><th>Rows</th><th>Description</th></tr>
+  <tr><td><code>PA0000</code></td><td><span class="tag sap">SAP PA</span></td><td>189,728</td><td>Actions &mdash; hire, terminate, transfer, promote (central fact table)</td></tr>
+  <tr><td><code>PA0001</code></td><td><span class="tag sap">SAP PA</span></td><td>62,000</td><td>Org Assignment &mdash; division, location, position, cost center</td></tr>
+  <tr><td><code>PA0002</code></td><td><span class="tag sap">SAP PA</span></td><td>62,000</td><td>Personal Data &mdash; name, DOB, gender, nationality</td></tr>
+  <tr><td><code>PA0006</code></td><td><span class="tag sap">SAP PA</span></td><td>62,000</td><td>Addresses &mdash; street, city, state, zip, country</td></tr>
+  <tr><td><code>PA0008</code></td><td><span class="tag sap">SAP PA</span></td><td>62,000</td><td>Basic Pay &mdash; annual salary ($65K&ndash;$285K), pay scale, currency</td></tr>
+  <tr><td><code>PA0014</code></td><td><span class="tag sap">SAP PA</span></td><td>55,879</td><td>Recurring Deductions &mdash; 401k, health, life, dental</td></tr>
+  <tr><td><code>PA0041</code></td><td><span class="tag sap">SAP PA</span></td><td>62,000</td><td>Date Specifications &mdash; hire date, seniority, contract, probation</td></tr>
+  <tr><td><code>HRP1000</code></td><td><span class="tag sap">SAP OM</span></td><td>2,529</td><td>Org Object Definitions &mdash; positions, org units, jobs</td></tr>
+  <tr><td><code>HRP1001</code></td><td><span class="tag sap">SAP OM</span></td><td>64,464</td><td>Org Relationships &mdash; reporting lines, position-to-org mappings</td></tr>
+  <tr><td><code>HRCM_REQUISITION</code></td><td><span class="tag analytics">Recruiting</span></td><td>22,763</td><td>Job requisitions &mdash; 12 job families, 6 levels, salary ranges</td></tr>
+  <tr><td><code>HRCM_CANDIDATE</code></td><td><span class="tag analytics">Recruiting</span></td><td>202,607</td><td>Candidate profiles &mdash; source, experience, education</td></tr>
+  <tr><td><code>HRCM_APPLICATION</code></td><td><span class="tag analytics">Recruiting</span></td><td>202,607</td><td>Applications with screening and interview scores</td></tr>
+  <tr><td><code>REQ_BUDGET_ALLOCATION</code></td><td><span class="tag analytics">Recruiting</span></td><td>22,763</td><td>Budget per req &mdash; approved, spent, remaining</td></tr>
+  <tr><td><code>BPC_HEADCOUNT_PLAN</code></td><td><span class="tag planning">Planning</span></td><td>200</td><td>Quarterly headcount targets by division</td></tr>
+  <tr><td><code>BPC_COST_PLAN</code></td><td><span class="tag planning">Planning</span></td><td>200</td><td>Quarterly cost targets by division</td></tr>
+  <tr><td><code>HCM_QUALIFICATIONS</code></td><td><span class="tag ml">Skills</span></td><td>30</td><td>Qualification catalog &mdash; certifications, technical skills</td></tr>
+  <tr><td><code>HCM_EMPLOYEE_QUALS</code></td><td><span class="tag ml">Skills</span></td><td>309,451</td><td>Employee-to-qualification assignments</td></tr>
+  <tr><td><code>HCM_TRAINING</code></td><td><span class="tag ml">Skills</span></td><td>218,068</td><td>Training records &mdash; type, status, cost, hours</td></tr>
+  <tr><td><code>ATTRITION_RISK</code></td><td><span class="tag ml">ML-Derived</span></td><td>24,226</td><td>Risk scores (0&ndash;100) with High/Medium/Low categories</td></tr>
+  <tr><td><code>LOCATION_COST_INDEX</code></td><td><span class="tag market">Marketplace</span></td><td>15</td><td>Metro COL, rent, talent density, quality-of-life</td></tr>
+  <tr><td><code>MARKET_BENCHMARKS</code></td><td><span class="tag market">Marketplace</span></td><td>1,080</td><td>Salary benchmarks: 12 families &times; 6 levels &times; 15 locations</td></tr>
+</table>
+</div>
+
+<div class="divider"></div>
+
+<h2>15 Acme Office Locations</h2>
+
+<div style="overflow-x:auto;">
+<table class="data" style="margin-bottom: 24px;">
+  <tr><th>Code</th><th>Metro Area</th><th>State</th><th>COL Index</th><th>Notable</th></tr>
+  <tr><td><code>ARDN</code></td><td>Arden Hills</td><td>MN</td><td>110</td><td>Corporate campus</td></tr>
+  <tr><td><code>ATLA</code></td><td>Atlanta</td><td>GA</td><td>102</td><td>Southeast hub</td></tr>
+  <tr><td><code>CHGO</code></td><td>Chicago</td><td>IL</td><td>118</td><td>Midwest presence</td></tr>
+  <tr><td><code>COVI</code></td><td>Covington</td><td>GA</td><td>95</td><td>Lower-cost alternative to Atlanta</td></tr>
+  <tr><td><code>DALS</code></td><td>Dallas</td><td>TX</td><td>105</td><td>Growing tech hub, no state income tax</td></tr>
+  <tr><td><code>DENV</code></td><td>Denver</td><td>CO</td><td>120</td><td>Talent-dense, high quality of life</td></tr>
+  <tr><td><code>FREM</code></td><td>Fremont</td><td>CA</td><td>155</td><td>Highest COL in dataset</td></tr>
+  <tr><td><code>HTFD</code></td><td>Hartford</td><td>CT</td><td>115</td><td>Insurance/finance talent pool</td></tr>
+  <tr><td><code>MGRV</code></td><td>Maple Grove</td><td>MN</td><td>108</td><td>Acme headquarters area, strong medtech talent</td></tr>
+  <tr><td><code>MARL</code></td><td>Marlborough</td><td>MA</td><td>138</td><td>Major R&amp;D campus</td></tr>
+  <tr><td><code>MIAM</code></td><td>Miami</td><td>FL</td><td>125</td><td>International operations</td></tr>
+  <tr><td><code>NATK</code></td><td>Natick</td><td>MA</td><td>145</td><td>Second-highest COL, near Marlborough</td></tr>
+  <tr><td><code>QUCY</code></td><td>Quincy</td><td>MA</td><td>135</td><td>Greater Boston metro</td></tr>
+  <tr><td><code>SPEN</code></td><td>Spencer</td><td>IN</td><td>85</td><td>Lowest COL, manufacturing focus</td></tr>
+  <tr><td><code>VALE</code></td><td>Valencia</td><td>CA</td><td>140</td><td>Southern California presence</td></tr>
+</table>
+</div>
+
+<div class="divider"></div>
+
+<h2>8 Divisions</h2>
+
+<div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Cardiology</div>
+    <div style="font-size:12px;color:var(--muted);">Heart failure, structural heart, monitoring devices</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Corporate</div>
+    <div style="font-size:12px;color:var(--muted);">Finance, HR, legal, IT, operations</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Endoscopy</div>
+    <div style="font-size:12px;color:var(--muted);">GI, pulmonary, infection prevention</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Interventional Cardiology</div>
+    <div style="font-size:12px;color:var(--muted);">Stents, balloon catheters, vascular access</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">MedSurg</div>
+    <div style="font-size:12px;color:var(--muted);">Surgical tools, wound closure, tissue repair</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Neuromodulation</div>
+    <div style="font-size:12px;color:var(--muted);">Spinal cord stimulation, deep brain stimulation</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Peripheral Interventions</div>
+    <div style="font-size:12px;color:var(--muted);">Peripheral artery disease, venous, embolization</div>
+  </div>
+  <div class="card" style="padding:16px;">
+    <div style="font-size:14px;font-weight:700;color:var(--sf-dark);margin-bottom:4px;">Rhythm Management</div>
+    <div style="font-size:12px;color:var(--muted);">Pacemakers, defibrillators, cardiac rhythm devices</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<h2>12 Declared Relationships</h2>
+
+<div style="overflow-x:auto;">
+<table class="data" style="margin-bottom: 24px;">
+  <tr><th>From</th><th>To</th><th>Type</th><th>Join Key</th><th>Purpose</th></tr>
+  <tr><td><code>PA0000</code></td><td><code>PA0001</code></td><td>many:1</td><td>PERNR</td><td>Link actions to org assignment</td></tr>
+  <tr><td><code>PA0000</code></td><td><code>PA0002</code></td><td>many:1</td><td>PERNR</td><td>Link actions to personal data</td></tr>
+  <tr><td><code>PA0000</code></td><td><code>PA0006</code></td><td>many:1</td><td>PERNR</td><td>Link actions to addresses</td></tr>
+  <tr><td><code>PA0000</code></td><td><code>PA0008</code></td><td>many:1</td><td>PERNR</td><td>Link actions to compensation</td></tr>
+  <tr><td><code>PA0000</code></td><td><code>PA0041</code></td><td>many:1</td><td>PERNR</td><td>Link actions to date specs</td></tr>
+  <tr><td><code>PA0000</code></td><td><code>ATTRITION_RISK</code></td><td>many:1</td><td>PERNR</td><td>Link actions to risk scores</td></tr>
+  <tr><td><code>HRCM_APPLICATION</code></td><td><code>HRCM_REQUISITION</code></td><td>many:1</td><td>REQUISITION_ID</td><td>Link candidates to positions</td></tr>
+  <tr><td><code>HRCM_REQUISITION</code></td><td><code>LOCATION_COST_INDEX</code></td><td>many:1</td><td>LOCATION_CODE</td><td>Cost analysis by req location</td></tr>
+  <tr><td><code>HRCM_REQUISITION</code></td><td><code>REQ_BUDGET_ALLOCATION</code></td><td>1:1</td><td>REQUISITION_ID</td><td>Budget tracking per position</td></tr>
+  <tr><td><code>MARKET_BENCHMARKS</code></td><td><code>LOCATION_COST_INDEX</code></td><td>many:1</td><td>LOCATION_CODE</td><td>Benchmarks with COL context</td></tr>
+  <tr><td><code>HCM_EMPLOYEE_QUALS</code></td><td><code>HCM_QUALIFICATIONS</code></td><td>many:1</td><td>QUALIFICATION_ID</td><td>Employee skills to catalog</td></tr>
+  <tr><td><code>BPC_HEADCOUNT_PLAN</code></td><td><code>BPC_COST_PLAN</code></td><td>1:1</td><td>PLAN_ID</td><td>Headcount and cost plans aligned</td></tr>
+</table>
+</div>
+
+<div class="divider"></div>
+
+<h2>Snowflake Objects</h2>
+
+<div style="overflow-x:auto;">
+<table class="data" style="margin-bottom: 24px;">
+  <tr><th>Object</th><th>Type</th><th>Reference</th></tr>
+  <tr><td>Semantic View</td><td>Semantic View</td><td><code>WORKFORCE_PLANNING.DEMO.WORKFORCE_PLANNING_SV</code></td></tr>
+  <tr><td>YAML Stage</td><td>Stage</td><td><code>@WORKFORCE_PLANNING.DEMO.SEMANTIC_VIEW_STAGE/v2/</code></td></tr>
+  <tr><td>TOP_INSIGHTS Model</td><td>ML Model</td><td><code>WORKFORCE_PLANNING.DEMO.WFP_INSIGHTS</code></td></tr>
+  <tr><td>Attrition Insights View</td><td>View</td><td><code>WORKFORCE_PLANNING.DEMO.V_ATTRITION_INSIGHTS</code></td></tr>
+  <tr><td>Requisition Insights View</td><td>View</td><td><code>WORKFORCE_PLANNING.DEMO.V_REQUISITION_INSIGHTS</code></td></tr>
+  <tr><td>Warehouse</td><td>Warehouse</td><td><code>WORKFORCE_PLANNING_WH</code></td></tr>
+  <tr><td>Data Gen Script</td><td>Python Script</td><td><code>scripts/02_generate_data.py</code></td></tr>
+  <tr><td>Deploy Script</td><td>Python Script</td><td><code>scripts/03_deploy_semantic_view.py</code></td></tr>
+</table>
+</div>
+
+<div class="footer">Synthetic data &middot; WORKFORCE_PLANNING.DEMO &middot; Snowflake &middot; April 2026</div>
+</div>
+
+</div><!-- end tab-panels -->
+
+<script>
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-bar button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + tabId).classList.add('active');
+  if (btn) { btn.classList.add('active'); }
+  else {
+    var buttons = document.querySelectorAll('.tab-bar button');
+    var tabMap = {overview:0, data:1, questions:2, build:3, reference:4};
+    if (tabMap[tabId] !== undefined) buttons[tabMap[tabId]].classList.add('active');
+  }
+  document.querySelector('.tab-panels').scrollTop = 0;
+}
+</script>
+</body>
+</html>

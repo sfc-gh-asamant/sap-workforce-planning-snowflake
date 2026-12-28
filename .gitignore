@@ -1,0 +1,25 @@
+# secrets / local config
+config.env
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+
+# data snapshot (distributed via GitHub Release, not git)
+data/*.parquet
+data.zip
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node / next
+app/node_modules/
+app/.next/
+app/next-env.d.ts
+*.log
+*.tsbuildinfo
+
+.DS_Store
