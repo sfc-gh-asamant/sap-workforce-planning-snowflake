@@ -28,6 +28,9 @@ Setup is one SQL file you run in a Snowflake Workspace.
 
 Everything lands in `SAP_WORKFORCE_PLANNING.DEMO`, on warehouse `WORKFORCE_PLANNING_WH`.
 
+> **Using an AI coding agent (Cortex Code, Claude, Cursor, …)?** Point it at
+> [`AGENTS.md`](AGENTS.md). It has exact steps, a no-workspace CLI path, and verification checks.
+
 ## What `setup.sql` does
 
 | Section | Creates |
