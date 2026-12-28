@@ -1,14 +1,10 @@
-# secrets / local config
-config.env
+# secrets / private
 .env
 .env.*
 !.env.example
 *.p8
 *.pem
-
-# data snapshot (distributed via GitHub Release, not git)
-data/*.parquet
-data.zip
+4_demo_info/PRIVATE_*
 
 # python
 __pycache__/
@@ -16,10 +12,10 @@ __pycache__/
 .venv/
 
 # node / next
-app/node_modules/
-app/.next/
-app/next-env.d.ts
-*.log
+node_modules/
+.next/
+next-env.d.ts
 *.tsbuildinfo
+*.log
 
 .DS_Store

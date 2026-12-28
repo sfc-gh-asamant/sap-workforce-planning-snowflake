@@ -1,5 +1,4 @@
 import snowflake from "snowflake-sdk";
-import fs from "fs";
 
 snowflake.configure({ logLevel: "ERROR" });
 
@@ -7,39 +6,22 @@ let connection: snowflake.Connection | null = null;
 
 function requireEnv(name: string): string {
   const v = process.env[name];
-  if (!v) throw new Error(`${name} is not set. Copy app/.env.example to app/.env.local and fill it in.`);
+  if (!v) throw new Error(`${name} is not set. Copy .env.example to .env.local and fill it in.`);
   return v;
 }
 
-const SPCS_TOKEN_PATH = "/snowflake/session/token";
+const DATABASE = process.env.SNOWFLAKE_DATABASE || "SAP_WORKFORCE_PLANNING";
+const SCHEMA = process.env.SNOWFLAKE_SCHEMA || "DEMO";
 
-// Inside Snowpark Container Services, Snowflake mounts a short-lived OAuth token here.
-function readSpcsToken(): string | null {
-  try {
-    return fs.existsSync(SPCS_TOKEN_PATH) ? fs.readFileSync(SPCS_TOKEN_PATH, "utf8").trim() : null;
-  } catch {
-    return null;
-  }
-}
-
+// Authenticates with a Programmatic Access Token (PAT) used as the password
 function getConfig(): snowflake.ConnectionOptions {
-  const spcsToken = readSpcsToken();
-
-  const base = {
-    account: requireEnv("SNOWFLAKE_ACCOUNT"),
-    warehouse: process.env.SNOWFLAKE_WAREHOUSE || "WORKFORCE_PLANNING_WH",
-    database: process.env.SNOWFLAKE_DATABASE || "WORKFORCE_PLANNING",
-    schema: process.env.SNOWFLAKE_SCHEMA || "DEMO",
-  };
-
-  if (spcsToken) {
-    return { ...base, host: process.env.SNOWFLAKE_HOST, token: spcsToken, authenticator: "oauth" };
-  }
-
   return {
-    ...base,
+    account: requireEnv("SNOWFLAKE_ACCOUNT"),
     username: requireEnv("SNOWFLAKE_USER"),
     password: requireEnv("SNOWFLAKE_PAT"),
+    warehouse: process.env.SNOWFLAKE_WAREHOUSE || "WORKFORCE_PLANNING_WH",
+    database: DATABASE,
+    schema: SCHEMA,
   };
 }
 
@@ -88,13 +70,10 @@ export async function cortexAnalyst(question: string): Promise<{
   error?: string;
 }> {
   try {
-    const spcsToken = readSpcsToken();
-    const pat = process.env.SNOWFLAKE_PAT;
-    if (!spcsToken && !pat) {
-      return { error: "SNOWFLAKE_PAT not configured" };
-    }
-
-    const host = process.env.SNOWFLAKE_HOST || `${requireEnv("SNOWFLAKE_ACCOUNT")}.snowflakecomputing.com`;
+    const pat = requireEnv("SNOWFLAKE_PAT");
+    // Account names with underscores must use hyphens in hostnames (TLS)
+    const host = process.env.SNOWFLAKE_HOST ||
+      `${requireEnv("SNOWFLAKE_ACCOUNT").replace(/_/g, "-").toLowerCase()}.snowflakecomputing.com`;
     const url = `https://${host}/api/v2/cortex/analyst/message`;
 
     const body = {
@@ -104,17 +83,15 @@ export async function cortexAnalyst(question: string): Promise<{
           content: [{ type: "text", text: question }],
         },
       ],
-      semantic_view:
-        process.env.SNOWFLAKE_SEMANTIC_VIEW ||
-        `${process.env.SNOWFLAKE_DATABASE || "WORKFORCE_PLANNING"}.${process.env.SNOWFLAKE_SCHEMA || "DEMO"}.WORKFORCE_PLANNING_SV`,
+      semantic_view: `${DATABASE}.${SCHEMA}.WORKFORCE_PLANNING_SV`,
     };
 
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${spcsToken ?? pat}`,
+        "Authorization": `Bearer ${pat}`,
         "Content-Type": "application/json",
-        "X-Snowflake-Authorization-Token-Type": spcsToken ? "OAUTH" : "PROGRAMMATIC_ACCESS_TOKEN",
+        "X-Snowflake-Authorization-Token-Type": "PROGRAMMATIC_ACCESS_TOKEN",
       },
       body: JSON.stringify(body),
     });
