@@ -20,13 +20,17 @@ export async function GET() {
         ORDER BY COUNT DESC
       `),
       query<{ MONTH: string; HIRES: number; TERMS: number }>(`
-        SELECT TO_CHAR(TO_TIMESTAMP(BEGDA, 9), 'YYYY-MM') as MONTH,
+        -- trailing 12 months of the data (it ends 2026-03), not of the wall clock
+        WITH moves AS (
+          SELECT BEGDA, ACTION_TEXT FROM PA0000
+          WHERE ACTION_TEXT IN ('Hire','Voluntary Termination','Involuntary Termination','Retirement')
+        )
+        SELECT TO_CHAR(BEGDA, 'YYYY-MM') as MONTH,
           SUM(CASE WHEN ACTION_TEXT = 'Hire' THEN 1 ELSE 0 END) as HIRES,
-          SUM(CASE WHEN ACTION_TEXT IN ('Voluntary Termination','Involuntary Termination','Retirement') THEN 1 ELSE 0 END) as TERMS
-        FROM PA0000
-        WHERE TO_TIMESTAMP(BEGDA, 9) >= DATEADD(month, -12, CURRENT_DATE())
-          AND TO_TIMESTAMP(BEGDA, 9) <= CURRENT_DATE()
-        GROUP BY TO_CHAR(TO_TIMESTAMP(BEGDA, 9), 'YYYY-MM')
+          SUM(CASE WHEN ACTION_TEXT <> 'Hire' THEN 1 ELSE 0 END) as TERMS
+        FROM moves
+        WHERE BEGDA > (SELECT DATEADD(month, -12, MAX(BEGDA)) FROM moves)
+        GROUP BY TO_CHAR(BEGDA, 'YYYY-MM')
         ORDER BY MONTH
       `),
     ]);
